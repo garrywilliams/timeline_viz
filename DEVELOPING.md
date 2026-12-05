@@ -111,8 +111,8 @@ Recommended branch workflow:
 
 The repository now uses two GitHub Actions workflows:
 
-- `ci.yml`: runs on pull requests and pushes to `main`; executes Ruff, the Python 3.11 to 3.13 test matrix, a packaging validation job, and a Windows CLI smoke test.
-- `release.yml`: runs when a GitHub Release is published; rebuilds the distributions once, validates them, publishes the exact built artifacts to PyPI using Trusted Publishing, and attaches them to the GitHub Release.
+- `ci.yml`: runs on pull requests and pushes to `main`; executes Ruff, the Python 3.11 to 3.13 test matrix, a packaging validation job, a Windows CLI smoke test, and the JavaScript package job (typecheck, tests including the conformance cases, build).
+- `release.yml`: runs when a GitHub Release is published and routes by tag. A `vX.Y.Z` release builds and validates the Python distributions, publishes them to PyPI with Trusted Publishing and attaches them to the release. A `js-vX.Y.Z` release checks the tag matches `js/package.json`, runs `npm run check`, publishes the tarball to npm with trusted publishing (and provenance) and attaches it to the release. Prerelease versions such as `js-v0.2.0-beta.1` go to npm's `next` tag.
 - `.github/release.yml`: customizes GitHub's built-in generated release notes so releases group merged PRs into consistent sections.
 
 ```mermaid
@@ -201,6 +201,21 @@ CLI equivalent:
 gh release create vX.Y.Z --target main --generate-notes
 ```
 
+### npm package (`js/`)
+
+The npm package is versioned separately from the Python package.
+
+1. Land the changes on `main`.
+2. Bump `version` in `js/package.json` (`cd js && npm version X.Y.Z --no-git-tag-version`, which updates the lockfile too) and add a CHANGELOG entry.
+3. Run `npm run check` in `js/`, then commit and push.
+4. Publish a GitHub Release tagged `js-vX.Y.Z`. Untick "Set as the latest release" so the Python release stays the repository's latest:
+
+   ```bash
+   gh release create js-vX.Y.Z --target main --title "timelineviz (npm) X.Y.Z" --generate-notes --latest=false
+   ```
+
+5. Approve the protected `npm` environment when the workflow asks.
+
 ## One-Time GitHub and PyPI Setup
 
 Before the automated release flow can publish, configure the repository and PyPI once:
@@ -215,3 +230,24 @@ Before the automated release flow can publish, configure the repository and PyPI
 4. Protect `main` with required pull requests and required status checks from the CI workflow.
 
 The workflow file name matters because PyPI validates it when exchanging the GitHub OIDC token for a short-lived publish token. The standard maintainer action is now publishing a GitHub Release rather than pushing a raw tag by itself.
+
+## One-Time npm Setup
+
+npm only lets you add a trusted publisher to a package that already exists, so the very first version is published by hand:
+
+1. Sign in: `npm login` (an npmjs.com account with two-factor authentication).
+2. Publish 0.1.0 from a clean `main`:
+
+   ```bash
+   cd js && npm ci && npm run check && npm publish --access public
+   ```
+
+3. On npmjs.com, open the `timelineviz` package, then **Settings → Trusted publishing**, and add a GitHub Actions publisher:
+   - Organization or user: `garrywilliams`
+   - Repository: `timeline_viz`
+   - Workflow filename: `release.yml`
+   - Environment: `npm`
+4. Optionally, in the same settings, require two-factor authentication and disallow tokens, so only the workflow can publish.
+5. In GitHub, create an environment named `npm` with a required reviewer, like `pypi`.
+
+From then on, releases tagged `js-vX.Y.Z` publish through the workflow with no token stored anywhere.
