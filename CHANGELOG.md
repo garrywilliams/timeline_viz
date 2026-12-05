@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### npm package
 
-- Export `./package.json`, so tools can read `@garrywilliams/timelineviz/package.json` (it threw `ERR_PACKAGE_PATH_NOT_EXPORTED`).
+- `@garrywilliams/timelineviz` 0.1.2: export `./package.json`, so tools can read `@garrywilliams/timelineviz/package.json` (it threw `ERR_PACKAGE_PATH_NOT_EXPORTED`).
 - `@garrywilliams/timelineviz` 0.1.1: the first version published from the release workflow, with npm provenance. No code changes from 0.1.0.
 
 ## [1.1.0] - 2026-12-05
