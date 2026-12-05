@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### npm package
+
+- `@garrywilliams/timelineviz` 0.1.1: the first version published from the release workflow, with npm provenance. No code changes from 0.1.0.
+
 ## [1.1.0] - 2026-12-05
 
 JSON in and out, so other languages and web front ends can use the layout without Python.
