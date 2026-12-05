@@ -167,7 +167,8 @@ jobs:
         run: |
           dist_tag=latest
           case "${TAG}" in *-*-*) dist_tag=next ;; esac  # js-v0.2.0-beta.1 -> next
-          npm publish pkg/*.tgz --access public --tag "${dist_tag}"
+          # "./" matters: without it npm reads pkg/x.tgz as a GitHub owner/repo.
+          npm publish ./pkg/*.tgz --access public --tag "${dist_tag}"
 
       - name: Attach tarball to GitHub Release
         env:
