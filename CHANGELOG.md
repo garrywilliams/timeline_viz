@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 - **Events JSON:** `timeline_from_json()` / `timeline_to_json()` and CLI `--input-format json` read and write a versioned events document (`{"version": 1, "events": [{"time", "label", "lane"}]}`). Times without an offset are UTC; precision is one millisecond.
 - **Layout JSON:** `layout_to_json()` / `to_layout_json()` and `--format layout-json` return the computed layout (panels, lanes, breaks, label boxes) in points and milliseconds, for renderers in other languages.
+- **JavaScript package** (`js/`, npm `timelineviz` 0.1.0): a TypeScript port of the layout that passes every conformance case, with helpers for ticks and durations, and a `<Timeline>` React component (`timelineviz/react`). CI typechecks, tests and builds it. Versioned separately from the Python package.
 - **Conformance cases:** `conformance/` documents the contract and holds nine input / expected-layout cases, generated with a font-free measure (`fixed_measure()`). `make conformance` regenerates them, and CI fails while they are stale.
 
 ## [1.0.0] - 2026-11-23

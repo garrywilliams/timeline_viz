@@ -19,3 +19,8 @@ htmlcov/
 
 # OS
 .DS_Store
+
+# JavaScript package
+node_modules/
+js/dist/
+*.tgz

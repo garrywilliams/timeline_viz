@@ -1,0 +1,69 @@
+{
+  "name": "timelineviz",
+  "version": "0.1.0",
+  "description": "Collision-free event timelines and swimlanes for the browser: the timelineviz layout engine in TypeScript, plus a React component",
+  "license": "MIT",
+  "author": "Garry Williams",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/garrywilliams/timeline_viz.git",
+    "directory": "js"
+  },
+  "homepage": "https://github.com/garrywilliams/timeline_viz/tree/main/js#readme",
+  "keywords": [
+    "timeline",
+    "swimlane",
+    "events",
+    "layout",
+    "react",
+    "svg"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js",
+      "require": "./dist/react.cjs"
+    }
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "tsup": "9.0.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
+  }
+}

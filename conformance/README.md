@@ -1,6 +1,6 @@
 # Timeline layout contract (version 1)
 
-`timelineviz` lays out a timeline (panels, lanes, label boxes) and then draws it. The layout step is pure geometry, so any language can implement it. This folder defines what that step must produce, so implementations in other languages (the TypeScript package in [`../js`](../js) first) give the same result as Python.
+`timelineviz` lays out a timeline (panels, lanes, label boxes) and then draws it. The layout step is pure geometry, so any language can implement it. This folder defines what that step must produce, so implementations in other languages give the same result as Python. The TypeScript package in [`../js`](../js) runs every case in its test suite.
 
 ## Events document (input)
 
