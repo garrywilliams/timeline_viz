@@ -23,6 +23,6 @@ export { computeLayout, findClusters, labelBoxSize, packLabels } from "./layout"
 export type { LayoutOptions } from "./layout";
 export { FIXED_CHAR_PT, canvasMeasure, fixedMeasure } from "./measure";
 export type { Measure } from "./measure";
-export { formatDuration, formatTime, panelTicks } from "./format";
+export { formatDuration, formatGap, formatTime, GAP_WHOLE_DAYS_MS, panelTicks } from "./format";
 export type { Tick } from "./format";
 export { LANE_PALETTE, LEVEL_COLORS, OVERFLOW_LANE_COLOR, laneColors } from "./colors";

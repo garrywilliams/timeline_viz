@@ -169,14 +169,61 @@ def _check_rules(layout):
     return gap_ok
 
 
+def _check_bounds(layout):
+    """Panels fit the requested width, and labels stay inside it.
+
+    A label stays in its panel's share of the width (the panel plus the outer
+    margin at either end of the chart, or half the break gap towards a
+    neighbour) unless it is marked fallback. Every label, fallback or not, stays
+    inside the drawing area (right of the gutter) when it is narrow enough to.
+    """
+    margin, half_gap = 0.3 * 72, 0.7 * 72 / 2
+    panels, width, gutter = layout["panels"], layout["width_pt"], layout["gutter_pt"]
+    assert panels[-1]["left_pt"] + panels[-1]["width_pt"] + margin <= width + 0.01
+    checked = 0
+    for k, p in enumerate(panels):
+        lo = p["left_pt"] - (margin if k == 0 else half_gap)
+        hi = p["left_pt"] + p["width_pt"] + (margin if k == len(panels) - 1 else half_gap)
+        scale = p["width_pt"] / (p["x_hi"] - p["x_lo"])
+        for lab in layout["labels"]:
+            if lab["event"] not in p["events"]:
+                continue
+            left = p["left_pt"] + (lab["box_lo"] - p["x_lo"]) * scale
+            right = p["left_pt"] + (lab["box_hi"] - p["x_lo"]) * scale
+            if not lab["fallback"]:
+                assert lo - 0.01 <= left and right <= hi + 0.01, (lab, lo, hi)
+            if lab["width_pt"] <= width - gutter:
+                assert gutter - 0.01 <= left and right <= width + 0.01, lab
+            checked += 1
+    return checked
+
+
 @pytest.mark.parametrize("name", sorted(p.stem for p in cc.CASES_DIR.glob("*.json")))
 def test_case_layouts_obey_packing_rules(name):
     case = json.loads((cc.CASES_DIR / f"{name}.json").read_text(encoding="utf-8"))
     layout = case["expected"]
     assert len(layout["labels"]) == len(case["events"]["events"])
     _check_rules(layout)
+    assert _check_bounds(layout) == len(layout["labels"])
     for lab in layout["labels"]:
         assert lab["box_lo"] <= layout["events"][lab["event"]]["x"] <= lab["box_hi"]
+
+
+def test_narrow_chart_keeps_labels_inside():
+    """Regression: at phone width, labels wider than their panel went past the edge."""
+    case = json.loads((cc.CASES_DIR / "narrow_wide_labels.json").read_text(encoding="utf-8"))
+    layout = case["expected"]
+    assert not any(lab["fallback"] for lab in layout["labels"])
+    widest_panel = max(p["width_pt"] for p in layout["panels"])
+    assert max(lab["width_pt"] for lab in layout["labels"]) > widest_panel  # the case still bites
+    _check_bounds(layout)
+
+
+def test_label_wider_than_its_share_is_fallback():
+    case = json.loads((cc.CASES_DIR / "narrow_too_wide_fallback.json").read_text(encoding="utf-8"))
+    flagged = [lab for lab in case["expected"]["labels"] if lab["fallback"]]
+    assert flagged, "the case should force at least one label wider than its share"
+    _check_bounds(case["expected"])  # fallback labels still stay inside the chart
 
 
 def test_cases_cover_fallback_and_breaks():

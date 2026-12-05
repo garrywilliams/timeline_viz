@@ -1,0 +1,203 @@
+{
+ "name": "narrow_too_wide_fallback",
+ "description": "Narrower still: a label wider than its panel and margins is marked fallback",
+ "measure": {
+  "kind": "fixed",
+  "char_width_pt": 5.4
+ },
+ "events": {
+  "version": 1,
+  "title": "Narrow chart, wide labels",
+  "events": [
+   {
+    "time": "2026-10-03T16:00:00Z",
+    "label": "Received",
+    "lane": "Record"
+   },
+   {
+    "time": "2026-12-05T13:07:00Z",
+    "label": "v1 from importer",
+    "lane": "Record"
+   },
+   {
+    "time": "2026-12-05T13:07:38Z",
+    "label": "Check refused v1",
+    "lane": "Check"
+   },
+   {
+    "time": "2026-12-05T13:07:40Z",
+    "label": "v2 edited by hand now",
+    "lane": "Record"
+   },
+   {
+    "time": "2026-12-05T13:07:41Z",
+    "label": "Check accepted v2",
+    "lane": "Check"
+   }
+  ]
+ },
+ "options": {
+  "align": "absolute",
+  "threshold_ms": 43200000,
+  "width_pt": 240,
+  "gutter_pt": 60,
+  "varying_height": false
+ },
+ "expected": {
+  "version": 1,
+  "title": "Narrow chart, wide labels",
+  "align": "absolute",
+  "units": {
+   "x": "ms",
+   "size": "pt"
+  },
+  "width_pt": 240.0,
+  "gutter_pt": 60.0,
+  "height_pt": 207.2,
+  "threshold_ms": 43200000.0,
+  "lanes": [
+   {
+    "name": "Record",
+    "top_pt": 0.0,
+    "baseline_pt": 51.8,
+    "above_pt": 51.8,
+    "below_pt": 51.8
+   },
+   {
+    "name": "Check",
+    "top_pt": 103.6,
+    "baseline_pt": 155.4,
+    "above_pt": 51.8,
+    "below_pt": 51.8
+   }
+  ],
+  "panels": [
+   {
+    "x_lo": 1791039600000.0,
+    "x_hi": 1791046800000.0,
+    "left_pt": 81.6,
+    "width_pt": 35.969,
+    "events": [
+     0
+    ]
+   },
+   {
+    "x_lo": 1796476017540.0,
+    "x_hi": 1796476063460.0,
+    "left_pt": 167.969,
+    "width_pt": 50.431,
+    "events": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  ],
+  "breaks": [
+   {
+    "after_panel": 0,
+    "gap_ms": 5432820000.0
+   }
+  ],
+  "events": [
+   {
+    "index": 0,
+    "time": "2026-10-03T16:00:00Z",
+    "label": "Received",
+    "lane": "Record",
+    "x": 1791043200000
+   },
+   {
+    "index": 1,
+    "time": "2026-12-05T13:07:00Z",
+    "label": "v1 from importer",
+    "lane": "Record",
+    "x": 1796476020000
+   },
+   {
+    "index": 2,
+    "time": "2026-12-05T13:07:38Z",
+    "label": "Check refused v1",
+    "lane": "Check",
+    "x": 1796476058000
+   },
+   {
+    "index": 3,
+    "time": "2026-12-05T13:07:40Z",
+    "label": "v2 edited by hand now",
+    "lane": "Record",
+    "x": 1796476060000
+   },
+   {
+    "index": 4,
+    "time": "2026-12-05T13:07:41Z",
+    "label": "Check accepted v2",
+    "lane": "Check",
+    "x": 1796476061000
+   }
+  ],
+  "labels": [
+   {
+    "event": 0,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1791037975515.464,
+    "box_hi": 1791048424484.536,
+    "offset_pt": 26.0,
+    "width_pt": 52.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 1,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1796475994594.068,
+    "box_hi": 1796476081460.809,
+    "offset_pt": 26.0,
+    "width_pt": 95.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 2,
+    "lane": 1,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1796475996261.201,
+    "box_hi": 1796476083127.942,
+    "offset_pt": 26.0,
+    "width_pt": 95.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 3,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1796475971676.274,
+    "box_hi": 1796476083127.942,
+    "offset_pt": 26.0,
+    "width_pt": 122.4,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 4,
+    "lane": 1,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1796475991344.216,
+    "box_hi": 1796476083127.942,
+    "offset_pt": 26.0,
+    "width_pt": 100.8,
+    "height_pt": 19.8,
+    "fallback": true
+   }
+  ]
+ }
+}

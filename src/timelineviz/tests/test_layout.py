@@ -164,6 +164,24 @@ def test_compute_layout_single_event_has_nonzero_range():
 # --- lanes -----------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    "days, offset_axis, expected",
+    [
+        (27 + 11 / 24, False, "27d"),
+        (27.5, False, "28d"),
+        (26.5, False, "27d"),  # rounds half up, like the JavaScript package
+        (7, True, "7d"),
+        (6 + 23 / 24, False, "6d 23h"),
+        (3 + 21 / 24 + 5 / 1440, True, "3d 21h"),
+        (1.5 / 24, False, "1h 30m"),
+    ],
+)
+def test_format_break(days, offset_axis, expected):
+    from timelineviz.layout import format_break
+
+    assert format_break(days, offset_axis=offset_axis) == expected
+
+
 def test_format_offset():
     from timelineviz.layout import format_offset
 

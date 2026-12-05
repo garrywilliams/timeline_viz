@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { defaultLaneOrder, parseEvents, type Align, type EventsDocument, type LayoutEvent, type TimelineEvent } from "../contract";
 import { laneColors as defaultLaneColors } from "../colors";
-import { formatDuration, formatTime, panelTicks } from "../format";
+import { formatDuration, formatGap, formatTime, panelTicks } from "../format";
 import { LABEL_FONTSIZE, computeLayout } from "../layout";
 import { canvasMeasure, type Measure } from "../measure";
 
@@ -199,11 +199,25 @@ export function Timeline(props: TimelineProps) {
                 )),
               )}
               <text x={cx} y={axisY + 28} fontSize={8.5} fontWeight={600} textAnchor="middle" fill={css("ink", "currentColor")}>
-                +{formatDuration(b.gap_ms)}
+                +{formatGap(b.gap_ms)}
               </text>
             </g>
           );
         })}
+        {/* All connectors first, so a box always hides any connector it overlaps
+            (a fallback label's connector may have to pass behind a lower box). */}
+        <g aria-hidden="true">
+          {layout.labels.map((label) => {
+            const ev = layout.events[label.event];
+            const panel = panelOf.get(label.event) as (typeof layout.panels)[number];
+            const base = TOP + layout.lanes[label.lane].baseline_pt;
+            const x = xPx(panel, ev.x);
+            const near = label.side === "above" ? base - label.offset_pt : base + label.offset_pt;
+            return (
+              <line key={label.event} x1={x} x2={x} y1={base} y2={near} stroke={colors.get(ev.lane) ?? "#2a78d6"} strokeOpacity={0.7} strokeWidth={0.8} />
+            );
+          })}
+        </g>
         {layout.labels.map((label) => {
           const ev = layout.events[label.event];
           const lane = layout.lanes[label.lane];
@@ -238,7 +252,6 @@ export function Timeline(props: TimelineProps) {
                 }
               }}
             >
-              <line x1={x} x2={x} y1={base} y2={near} stroke={color} strokeOpacity={0.7} strokeWidth={0.8} />
               <rect
                 x={left}
                 y={top}
