@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-05
+
+Fixes from the first downstream use of the npm package: labels at phone widths, and break labels at a scale of weeks.
+
 ### Fixed
 
-- **Labels past the chart edge on narrow charts.** A label wider than its panel was centred on its event without any bound, so at phone widths the labels of the last panel ran past the right edge (and were cut off), without being marked `fallback`. Such a label is now kept inside the panel's share of the width (the panel plus the outer margin, or half the break gap towards a neighbour). A label wider than even that is marked `fallback`. Layouts where every label fits its panel are unchanged.
+- **Labels past the chart edge on narrow charts.** A label wider than its panel was centred on its event without any bound, so at phone widths the labels of the last panel ran past the right edge (and were cut off), without being marked `fallback`. Such a label is now kept inside the panel's share of the width (the panel plus the outer margin, or half the break gap towards a neighbour). A label wider than even that is marked `fallback` and kept inside the chart if it fits. Layouts where every label fits its panel are unchanged.
+- **Panels wider than the chart.** When the minimum panel width did not fit (for example a lane-name gutter on a 240pt chart), panels were made wider than the requested width. The minimum now shrinks to an equal share, so panels always fit.
 - Conformance: two new cases, `narrow_wide_labels` and `narrow_too_wide_fallback`, and the test suite checks that labels stay within bounds.
 
 ### Changed
@@ -18,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### npm package
 
-- `<Timeline>` draws every connector before any label box, so a fallback label's connector passes behind lower boxes instead of being drawn over them (as the matplotlib renderer already did).
+- `@garrywilliams/timelineviz` 0.1.3: the layout and break-label fixes above, and `<Timeline>` draws every connector before any label box, so a fallback label's connector passes behind lower boxes instead of being drawn over them (as the matplotlib renderer already did).
 - `@garrywilliams/timelineviz` 0.1.2: export `./package.json`, so tools can read `@garrywilliams/timelineviz/package.json` (it threw `ERR_PACKAGE_PATH_NOT_EXPORTED`).
 - `@garrywilliams/timelineviz` 0.1.1: the first version published from the release workflow, with npm provenance. No code changes from 0.1.0.
 
