@@ -139,7 +139,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: npm
-      url: https://www.npmjs.com/package/timelineviz
+      url: https://www.npmjs.com/package/@garrywilliams/timelineviz
     permissions:
       contents: write
       id-token: write

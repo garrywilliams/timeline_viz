@@ -242,7 +242,7 @@ npm only lets you add a trusted publisher to a package that already exists, so t
    cd js && npm ci && npm run check && npm publish --access public
    ```
 
-3. On npmjs.com, open the `timelineviz` package, then **Settings → Trusted publishing**, and add a GitHub Actions publisher:
+3. On npmjs.com, open the `@garrywilliams/timelineviz` package, then **Settings → Trusted publishing**, and add a GitHub Actions publisher:
    - Organization or user: `garrywilliams`
    - Repository: `timeline_viz`
    - Workflow filename: `release.yml`

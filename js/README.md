@@ -11,20 +11,20 @@ Collision-free event timelines and swimlanes in the browser. This is the layout 
 ## Install
 
 ```bash
-npm install timelineviz
+npm install @garrywilliams/timelineviz
 ```
 
 Until it is published to npm, install it from a checkout of this repository:
 
 ```bash
-cd timeline_viz/js && npm ci && npm run build && npm pack   # makes timelineviz-0.1.0.tgz
-cd your-app && npm install /path/to/timelineviz-0.1.0.tgz
+cd timeline_viz/js && npm ci && npm run build && npm pack   # makes garrywilliams-timelineviz-0.1.0.tgz
+cd your-app && npm install /path/to/garrywilliams-timelineviz-0.1.0.tgz
 ```
 
 ## React
 
 ```tsx
-import { Timeline } from "timelineviz/react";
+import { Timeline } from "@garrywilliams/timelineviz/react";
 
 const doc = {
   title: "Orders",
@@ -66,7 +66,7 @@ Every event is focusable and has an accessible name. Labels placed by the last-r
 `computeLayout()` returns plain geometry (panels, lanes, breaks and label boxes, in points and milliseconds), so you can draw it with anything: D3, canvas, Vue, Svelte or server-side SVG.
 
 ```ts
-import { canvasMeasure, computeLayout } from "timelineviz";
+import { canvasMeasure, computeLayout } from "@garrywilliams/timelineviz";
 
 const layout = computeLayout(doc, {
   align: "absolute",

@@ -20,7 +20,7 @@ Point it at a CSV of milestones, an application log or a `promtool` test file an
 - **Three inputs:** wide CSVs (one column per milestone), long-format event logs (one row per event, from CSV or raw text logs such as `kubectl logs`), and Prometheus `promtool` unit-test YAML.
 - **Swimlanes:** one lane per log level, service or entity, on a shared clock or with every lane aligned to its own start.
 - **Mermaid output** (`--format mmd`): sequence or gantt diagrams that render natively in GitHub, GitLab, Notion and Obsidian.
-- **Web front ends without Python:** the `timelineviz` npm package (TypeScript port + React component) in [`js/`](https://github.com/garrywilliams/timeline_viz/blob/main/js/README.md).
+- **Web front ends without Python:** the `@garrywilliams/timelineviz` npm package (TypeScript port + React component) in [`js/`](https://github.com/garrywilliams/timeline_viz/blob/main/js/README.md).
 - **JSON in, layout out** (`--input-format json`, `--format layout-json`): a versioned contract any backend can produce and any front end can draw, with shared conformance cases for ports to other languages.
 - **Facts** (`--format facts`): every event, duration and comparison as exact Markdown or JSON. Use it to brief a writer or an image model without numbers drifting.
 - **Readable by construction:** label boxes never overlap and connectors never cross another label. The figure grows to fit.
@@ -303,7 +303,7 @@ timelineviz events.json --input-format json --swimlanes -o out    # PNG / SVG / 
 timelineviz events.json --input-format json --format layout-json  # the computed layout
 ```
 
-`--format layout-json` (or `layout_to_json()`) returns the geometry the layout engine decided: panels, lanes, breaks and every label box. A front end can then draw the same chart without Python. The layout is pure geometry, so it can also be ported. [`conformance/`](https://github.com/garrywilliams/timeline_viz/blob/main/conformance/README.md) documents the contract and holds input / expected-layout cases that a port must reproduce. The [`timelineviz` npm package](https://github.com/garrywilliams/timeline_viz/blob/main/js/README.md) in `js/` is that port: the same layout in TypeScript, passing every case, plus a `<Timeline>` React component. Use it from a Java/Spring Boot, Node or purely web front end, with no Python involved.
+`--format layout-json` (or `layout_to_json()`) returns the geometry the layout engine decided: panels, lanes, breaks and every label box. A front end can then draw the same chart without Python. The layout is pure geometry, so it can also be ported. [`conformance/`](https://github.com/garrywilliams/timeline_viz/blob/main/conformance/README.md) documents the contract and holds input / expected-layout cases that a port must reproduce. The [`@garrywilliams/timelineviz` npm package](https://github.com/garrywilliams/timeline_viz/blob/main/js/README.md) in `js/` is that port: the same layout in TypeScript, passing every case, plus a `<Timeline>` React component. Use it from a Java/Spring Boot, Node or purely web front end, with no Python involved.
 
 ```python
 from timelineviz import layout_to_json, timeline_from_json
