@@ -37,7 +37,8 @@
       "types": "./dist/react.d.ts",
       "import": "./dist/react.js",
       "require": "./dist/react.cjs"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "peerDependencies": {
     "react": ">=18"
