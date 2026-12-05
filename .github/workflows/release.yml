@@ -154,21 +154,24 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "24"
           registry-url: https://registry.npmjs.org
 
-      # Trusted publishing (OIDC, no token) needs npm 11.5.1 or newer.
+      # Staged publishing (`npm stage`) needs npm 12.
       - name: Update npm
-        run: npm install -g npm@11.13.0
+        run: npm install -g npm@12.2.3
 
-      - name: Publish to npm (trusted publishing, with provenance)
+      # Trusted publishing (OIDC, no token) stages the version; it goes live
+      # only when a maintainer approves it with 2FA on npmjs.com or with
+      # `npm stage approve <id>`.
+      - name: Stage on npm (trusted publishing, with provenance)
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           dist_tag=latest
           case "${TAG}" in *-*-*) dist_tag=next ;; esac  # js-v0.2.0-beta.1 -> next
           # "./" matters: without it npm reads pkg/x.tgz as a GitHub owner/repo.
-          npm publish ./pkg/*.tgz --access public --tag "${dist_tag}"
+          npm stage publish ./pkg/*.tgz --access public --tag "${dist_tag}" --provenance
 
       - name: Attach tarball to GitHub Release
         env:

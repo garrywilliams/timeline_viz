@@ -112,7 +112,7 @@ Recommended branch workflow:
 The repository now uses two GitHub Actions workflows:
 
 - `ci.yml`: runs on pull requests and pushes to `main`; executes Ruff, the Python 3.11 to 3.13 test matrix, a packaging validation job, a Windows CLI smoke test, and the JavaScript package job (typecheck, tests including the conformance cases, build).
-- `release.yml`: runs when a GitHub Release is published and routes by tag. A `vX.Y.Z` release builds and validates the Python distributions, publishes them to PyPI with Trusted Publishing and attaches them to the release. A `js-vX.Y.Z` release checks the tag matches `js/package.json`, runs `npm run check`, publishes the tarball to npm with trusted publishing (and provenance) and attaches it to the release. Prerelease versions such as `js-v0.2.0-beta.1` go to npm's `next` tag.
+- `release.yml`: runs when a GitHub Release is published and routes by tag. A `vX.Y.Z` release builds and validates the Python distributions, publishes them to PyPI with Trusted Publishing and attaches them to the release. A `js-vX.Y.Z` release checks the tag matches `js/package.json`, runs `npm run check`, stages the tarball on npm with trusted publishing (and provenance) and attaches it to the release. A staged version goes live only when a maintainer approves it with 2FA. Prerelease versions such as `js-v0.2.0-beta.1` go to npm's `next` tag.
 - `.github/release.yml`: customizes GitHub's built-in generated release notes so releases group merged PRs into consistent sections.
 
 ```mermaid
@@ -214,7 +214,8 @@ The npm package is versioned separately from the Python package.
    gh release create js-vX.Y.Z --target main --title "timelineviz (npm) X.Y.Z" --generate-notes --latest=false
    ```
 
-5. Approve the protected `npm` environment when the workflow asks.
+5. Approve the protected `npm` environment if it asks.
+6. Approve the staged version: on npmjs.com (the package's staged versions), or `npm stage list @garrywilliams/timelineviz` then `npm stage approve <stage-id>` (npm 12, asks for your 2FA code). Until then the version is not installable.
 
 ## One-Time GitHub and PyPI Setup
 
@@ -247,7 +248,8 @@ npm only lets you add a trusted publisher to a package that already exists, so t
    - Repository: `timeline_viz`
    - Workflow filename: `release.yml`
    - Environment: `npm`
-4. Optionally, in the same settings, require two-factor authentication and disallow tokens, so only the workflow can publish.
+   Under **Allowed actions**, leave **publish directly** unchecked: the workflow only stages versions (`npm stage publish`), and you approve each one.
+4. Optionally, in the same settings, require two-factor authentication and disallow tokens, so only the workflow can stage versions.
 5. In GitHub, create an environment named `npm` with a required reviewer, like `pypi`.
 
 From then on, releases tagged `js-vX.Y.Z` publish through the workflow with no token stored anywhere.
