@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
+JSON in and out, so other languages and web front ends can use the layout without Python.
+
 ### Added
 
 - **Events JSON:** `timeline_from_json()` / `timeline_to_json()` and CLI `--input-format json` read and write a versioned events document (`{"version": 1, "events": [{"time", "label", "lane"}]}`). Times without an offset are UTC; precision is one millisecond.
