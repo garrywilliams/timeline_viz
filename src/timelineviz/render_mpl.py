@@ -30,7 +30,7 @@ from timelineviz.layout import (
     TICK_BAND_IN,
     TITLE_BAND_IN,
     compute_layout,
-    format_gap,
+    format_break,
     format_offset,
 )
 from timelineviz.model import Timeline, default_lane_order
@@ -527,7 +527,7 @@ def _draw_breaks(fig, axs, layout, cs, offset_axis=False):
         fig.text(
             x_mid,
             y_bottom_lane - slash_h / 2 - 0.06 / fig_h,
-            f"+{format_offset(gap_days) if offset_axis else format_gap(gap_days)}",
+            f"+{format_break(gap_days, offset_axis=offset_axis)}",
             ha="center",
             va="top",
             fontsize=8,

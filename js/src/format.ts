@@ -11,6 +11,15 @@ const UNITS: [number, string][] = [
  * A duration in its two most significant units, rounded: `1d 2h`, `4h 27m`,
  * `37s` (as the Python facts output).
  */
+/** Break labels from a week up show whole days only. */
+export const GAP_WHOLE_DAYS_MS = 7 * 86_400_000;
+
+/** Label for a folded gap: `"27d"` from a week up, else as {@link formatDuration} (`"3d 21h"`). */
+export function formatGap(ms: number): string {
+  if (Math.abs(ms) >= GAP_WHOLE_DAYS_MS) return `${Math.floor(Math.abs(ms) / 86_400_000 + 0.5)}d`;
+  return formatDuration(ms);
+}
+
 export function formatDuration(ms: number): string {
   const total = Math.abs(ms);
   if (total < 500) return "0s";

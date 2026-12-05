@@ -5,6 +5,7 @@ import {
   findClusters,
   fixedMeasure,
   formatDuration,
+  formatGap,
   formatTime,
   isoTime,
   laneColors,
@@ -74,6 +75,14 @@ describe("helpers", () => {
     expect(formatDuration(92_000)).toBe("1m 32s");
     expect(formatDuration((86400 + 3600 + 3561) * 1000)).toBe("1d 2h");
     expect(formatDuration(86_370_000)).toBe("1d");
+  });
+  it("shows whole days for gaps from a week up", () => {
+    const day = 86_400_000;
+    expect(formatGap(27 * day + 11 * 3_600_000)).toBe("27d");
+    expect(formatGap(27.5 * day)).toBe("28d");
+    expect(formatGap(7 * day)).toBe("7d");
+    expect(formatGap(6 * day + 23 * 3_600_000)).toBe("6d 23h");
+    expect(formatGap(4 * 3_600_000 + 42 * 60_000)).toBe("4h 42m");
   });
   it("formats times in UTC by default", () => {
     expect(formatTime(Date.UTC(2025, 2, 7, 16, 20, 12))).toBe("Fri 7 Mar 2025, 16:20:12");

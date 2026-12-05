@@ -49,3 +49,30 @@ describe("<Timeline>", () => {
     expect(html).not.toContain("<circle cx=\"10\"");
   });
 });
+
+describe("<Timeline> drawing order", () => {
+  it("draws every connector before any label box, so boxes hide connectors", () => {
+    const dense = Array.from({ length: 12 }, (_, i) => ({ time: `2024-01-01T09:00:${String(i * 2).padStart(2, "0")}Z`, label: `event number ${i}` }));
+    const html = renderToStaticMarkup(<Timeline events={dense} width={320} measure={fixedMeasure()} />);
+    const lastConnector = html.lastIndexOf('stroke-opacity="0.7"');
+    const firstBox = html.indexOf('rx="4"');
+    expect(lastConnector).toBeGreaterThan(0);
+    expect(lastConnector).toBeLessThan(firstBox);
+    expect(html).toContain("stroke-dasharray"); // the case does force fallback labels
+  });
+
+  it("labels long breaks in whole days", () => {
+    const html = renderToStaticMarkup(
+      <Timeline
+        events={[
+          { time: "2024-01-01T09:00:00Z", label: "Start" },
+          { time: "2024-01-28T20:00:00Z", label: "Weeks later" },
+        ]}
+        width={600}
+        thresholdMs={86_400_000}
+        measure={fixedMeasure()}
+      />,
+    );
+    expect(html).toContain(">+27d</text>"); // 27d 11h, shown in whole days
+  });
+});

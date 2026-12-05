@@ -12,8 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **Labels past the chart edge on narrow charts.** A label wider than its panel was centred on its event without any bound, so at phone widths the labels of the last panel ran past the right edge (and were cut off), without being marked `fallback`. Such a label is now kept inside the panel's share of the width (the panel plus the outer margin, or half the break gap towards a neighbour). A label wider than even that is marked `fallback`. Layouts where every label fits its panel are unchanged.
 - Conformance: two new cases, `narrow_wide_labels` and `narrow_too_wide_fallback`, and the test suite checks that labels stay within bounds.
 
+### Changed
+
+- **Break labels from a week up show whole days** (`+27d`, not `+27d 11h`), in the matplotlib renderers and the React component. Shorter breaks keep two units (`+3d 21h`, `+4h 42m`). New helpers: `format_break()` in Python, `formatGap()` in JavaScript. Facts, Mermaid notes, tooltips and axis ticks keep exact durations.
+
 ### npm package
 
+- `<Timeline>` draws every connector before any label box, so a fallback label's connector passes behind lower boxes instead of being drawn over them (as the matplotlib renderer already did).
 - `@garrywilliams/timelineviz` 0.1.2: export `./package.json`, so tools can read `@garrywilliams/timelineviz/package.json` (it threw `ERR_PACKAGE_PATH_NOT_EXPORTED`).
 - `@garrywilliams/timelineviz` 0.1.1: the first version published from the release workflow, with npm provenance. No code changes from 0.1.0.
 

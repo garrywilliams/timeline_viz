@@ -463,6 +463,16 @@ def format_gap(days: float) -> str:
     return f"{m}m" if m else "<1m"
 
 
+BREAK_WHOLE_DAYS = 7.0  # break labels from a week up show whole days only
+
+
+def format_break(days: float, *, offset_axis: bool = False) -> str:
+    """Label for a folded gap: ``'27d'`` from a week up, else two units (``'3d 21h'``)."""
+    if days >= BREAK_WHOLE_DAYS:
+        return f"{int(np.floor(days + 0.5))}d"
+    return format_offset(days) if offset_axis else format_gap(days)
+
+
 def format_offset(days: float) -> str:
     """Elapsed time to the second, two most significant units: ``'1h 30m'``, ``'45s'``."""
     total_s = int(round(abs(days) * 86400))
