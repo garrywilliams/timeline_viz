@@ -20,6 +20,7 @@ Point it at a CSV of milestones, an application log or a `promtool` test file an
 - **Three inputs:** wide CSVs (one column per milestone), long-format event logs (one row per event, from CSV or raw text logs such as `kubectl logs`), and Prometheus `promtool` unit-test YAML.
 - **Swimlanes:** one lane per log level, service or entity, on a shared clock or with every lane aligned to its own start.
 - **Mermaid output** (`--format mmd`): sequence or gantt diagrams that render natively in GitHub, GitLab, Notion and Obsidian.
+- **JSON in, layout out** (`--input-format json`, `--format layout-json`): a versioned contract any backend can produce and any front end can draw, with shared conformance cases for ports to other languages.
 - **Facts** (`--format facts`): every event, duration and comparison as exact Markdown or JSON. Use it to brief a writer or an image model without numbers drifting.
 - **Readable by construction:** label boxes never overlap and connectors never cross another label. The figure grows to fit.
 - **Time breaks:** long gaps are collapsed and labelled with the time skipped (`+3d 2h`).
@@ -287,6 +288,29 @@ print(to_facts(orders))  # Markdown
 timeline_facts(orders)["comparison"]  # the same facts as a dict
 ```
 
+### JSON for other languages and web apps
+
+Any backend can describe a timeline as an **events document**, and `timelineviz` reads it directly. Times without an offset are UTC, and `lane` is optional:
+
+```json
+{"version": 1, "title": "Orders",
+ "events": [{"time": "2025-03-03T09:12:04Z", "label": "Placed", "lane": "A-1001"}]}
+```
+
+```bash
+timelineviz events.json --input-format json --swimlanes -o out    # PNG / SVG / PDF / mmd / facts
+timelineviz events.json --input-format json --format layout-json  # the computed layout
+```
+
+`--format layout-json` (or `layout_to_json()`) returns the geometry the layout engine decided: panels, lanes, breaks and every label box. A front end can then draw the same chart without Python. The layout is pure geometry, so it can also be ported. [`conformance/`](https://github.com/garrywilliams/timeline_viz/blob/main/conformance/README.md) documents the contract and holds input / expected-layout cases that a port must reproduce. A TypeScript port and React component are next.
+
+```python
+from timelineviz import layout_to_json, timeline_from_json
+
+timeline = timeline_from_json("events.json")
+layout = layout_to_json(timeline, align="start", threshold_days=None)
+```
+
 ### Prometheus Test Timelines
 
 Visualise `promtool` unit-test YAML files — see series values change over time, where evaluations happen, and when alerts fire.
@@ -374,7 +398,7 @@ timelineviz examples/order_fulfilment.csv --id-column order_id --entity-name Ord
 | `color_scheme` | Colour overrides; any subset of `line`, `point_edge`, `point_face`, `connector`, `label_bg`, `label_edge`, `slashes`, `title` |
 | `output_file` / `output_format` | Save path (extension picks PNG/SVG/PDF) / format for `plot_multiple_timelines` and CLI `--format` |
 
-### Swimlanes, Mermaid and facts
+### Swimlanes, Mermaid, facts and JSON
 
 | Parameter | Description |
 |-----------|-------------|
@@ -384,6 +408,7 @@ timelineviz examples/order_fulfilment.csv --id-column order_id --entity-name Ord
 | `lane_order` / `lane_colors` | Lane order top to bottom / per-lane colour overrides. Defaults: severity order for log levels, otherwise first seen |
 | `format` | `to_facts`: `"markdown"` (default) or `"json"` (CLI `--format facts` / `facts-json`) |
 | `compare_lanes` | `timeline_facts` / `to_facts`: include the lane comparison. Default: on for two or more lanes that are not log levels |
+| `align` / `threshold_days` / `measure` | `layout_to_json`: as for swimlanes. `threshold_days=None` means no breaks; `measure(line) -> pt` defaults to matplotlib metrics |
 | `style` | `to_mermaid`: `"sequence"` (default) or `"gantt"` (CLI `--mermaid-style`) |
 | `threshold_days` | Swimlanes: gap that triggers a shared break. Mermaid sequence: gap that adds a "+gap later" note |
 

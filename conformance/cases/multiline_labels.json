@@ -1,0 +1,167 @@
+{
+ "name": "multiline_labels",
+ "description": "Labels with newlines and a long gap",
+ "measure": {
+  "kind": "fixed",
+  "char_width_pt": 5.4
+ },
+ "events": {
+  "version": 1,
+  "title": "Multi-line labels",
+  "events": [
+   {
+    "time": "2024-05-01T09:00:00Z",
+    "label": "Kick-off\nall hands"
+   },
+   {
+    "time": "2024-05-01T09:20:00Z",
+    "label": "Design review"
+   },
+   {
+    "time": "2024-05-01T09:25:00Z",
+    "label": "Sign-off\nby\nsteering group"
+   },
+   {
+    "time": "2024-05-03T16:00:00Z",
+    "label": "Launch"
+   }
+  ]
+ },
+ "options": {
+  "align": "absolute",
+  "threshold_ms": 43200000.0,
+  "width_pt": 1080,
+  "gutter_pt": 0,
+  "varying_height": false
+ },
+ "expected": {
+  "version": 1,
+  "title": "Multi-line labels",
+  "align": "absolute",
+  "units": {
+   "x": "ms",
+   "size": "pt"
+  },
+  "width_pt": 1080.0,
+  "gutter_pt": 0.0,
+  "height_pt": 125.2,
+  "threshold_ms": 43200000.0,
+  "lanes": [
+   {
+    "name": null,
+    "top_pt": 0.0,
+    "baseline_pt": 73.4,
+    "above_pt": 73.4,
+    "below_pt": 51.8
+   }
+  ],
+  "panels": [
+   {
+    "x_lo": 1714553910000.0,
+    "x_hi": 1714555590000.0,
+    "left_pt": 21.6,
+    "width_pt": 717.912,
+    "events": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "x_lo": 1714748400000.0,
+    "x_hi": 1714755600000.0,
+    "left_pt": 789.912,
+    "width_pt": 268.488,
+    "events": [
+     3
+    ]
+   }
+  ],
+  "breaks": [
+   {
+    "after_panel": 0,
+    "gap_ms": 196500000.0
+   }
+  ],
+  "events": [
+   {
+    "index": 0,
+    "time": "2024-05-01T09:00:00Z",
+    "label": "Kick-off\nall hands",
+    "lane": null,
+    "x": 1714554000000
+   },
+   {
+    "index": 1,
+    "time": "2024-05-01T09:20:00Z",
+    "label": "Design review",
+    "lane": null,
+    "x": 1714555200000
+   },
+   {
+    "index": 2,
+    "time": "2024-05-01T09:25:00Z",
+    "label": "Sign-off\nby\nsteering group",
+    "lane": null,
+    "x": 1714555500000
+   },
+   {
+    "index": 3,
+    "time": "2024-05-03T16:00:00Z",
+    "label": "Launch",
+    "lane": null,
+    "x": 1714752000000
+   }
+  ],
+  "labels": [
+   {
+    "event": 0,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1714553932604.593,
+    "box_hi": 1714554067395.407,
+    "offset_pt": 26.0,
+    "width_pt": 57.6,
+    "height_pt": 30.6,
+    "fallback": false
+   },
+   {
+    "event": 1,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1714555107331.316,
+    "box_hi": 1714555292668.684,
+    "offset_pt": 26.0,
+    "width_pt": 79.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 2,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1714555392025.992,
+    "box_hi": 1714555590000.0,
+    "offset_pt": 26.0,
+    "width_pt": 84.6,
+    "height_pt": 41.4,
+    "fallback": false
+   },
+   {
+    "event": 3,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1714751444890.511,
+    "box_hi": 1714752555109.489,
+    "offset_pt": 26.0,
+    "width_pt": 41.4,
+    "height_pt": 19.8,
+    "fallback": false
+   }
+  ]
+ }
+}

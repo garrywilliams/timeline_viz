@@ -37,6 +37,12 @@ try:
 except PackageNotFoundError:
     __version__ = "0.0.0.dev0"
 
+from timelineviz.contract import (
+    layout_to_json,
+    timeline_from_json,
+    timeline_to_json,
+    to_layout_json,
+)
 from timelineviz.facts import fill_brief, timeline_facts, to_facts
 from timelineviz.model import (
     Event,
@@ -79,6 +85,10 @@ __all__ = [
     "timeline_facts",
     "to_facts",
     "fill_brief",
+    "timeline_from_json",
+    "timeline_to_json",
+    "layout_to_json",
+    "to_layout_json",
     "find_clusters",
     "format_timestamp",
     "parse_promtest_file",

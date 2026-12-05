@@ -14,6 +14,7 @@ import sys
 
 import pandas as pd
 
+from timelineviz.contract import timeline_from_json, to_layout_json
 from timelineviz.facts import fill_brief, to_facts
 from timelineviz.model import timeline_from_event_log, timeline_from_wide_entities
 from timelineviz.promtest import parse_promtest_file, parse_promtest_string, plot_promtest
@@ -25,7 +26,7 @@ from timelineviz.timeline import (
 )
 from timelineviz.utils import detect_timestamp_columns, resolve_color_scheme
 
-TEXT_FORMATS = ("mmd", "facts", "facts-json")
+TEXT_FORMATS = ("mmd", "facts", "facts-json", "layout-json")
 
 
 def parse_args(args=None):
@@ -76,6 +77,10 @@ Example usage:
 
   # Mermaid (renders in GitHub/GitLab markdown); printed to stdout without -o:
   timelineviz app.log --event-log --raw-log-format auto --swimlanes --format mmd
+
+  # Events JSON from any backend, rendered or laid out for a web client:
+  timelineviz events.json --input-format json --swimlanes -o out
+  timelineviz events.json --input-format json --format layout-json
 
   # Exact facts (Markdown) for a write-up or an image-model brief:
   timelineviz orders.csv --id-column order_id --swimlanes --format facts
@@ -140,7 +145,15 @@ Example usage:
         default="png",
         help="Output format (default: png). Text formats are printed to stdout when "
         "--output-dir is not given, and need --event-log or --swimlanes: 'mmd' Mermaid "
-        "source, 'facts' exact facts as Markdown, 'facts-json' the same as JSON",
+        "source, 'facts' exact facts as Markdown, 'facts-json' the same as JSON, 'layout-json' "
+        "the computed layout (panels, lanes, label boxes) for any renderer",
+    )
+    parser.add_argument(
+        "--input-format",
+        choices=("csv", "json"),
+        default="csv",
+        help="'json': read a timelineviz events document "
+        '({"events": [{"time", "label", "lane"}]}) instead of CSV',
     )
     parser.add_argument(
         "--brief-template",
@@ -310,7 +323,11 @@ Example usage:
         if not args.log_filter_column:
             parser.error("--swimlanes with --event-log needs --lane-column")
         args.lane_column = args.log_filter_column
-    if args.output_format in TEXT_FORMATS and not (args.event_log or args.swimlanes):
+    if args.input_format == "json" and (args.event_log or args.promtest):
+        parser.error("--input-format json cannot be combined with --event-log or --promtest")
+    if args.output_format in TEXT_FORMATS and not (
+        args.event_log or args.swimlanes or args.input_format == "json"
+    ):
         parser.error(f"--format {args.output_format} requires --event-log or --swimlanes")
     if args.brief_template and args.output_format != "facts":
         parser.error("--brief-template requires --format facts")
@@ -330,6 +347,10 @@ def main(args=None):
         args = sys.argv[1:]
 
     args = parse_args(args)
+
+    # --- Events JSON (the timelineviz contract) ---
+    if getattr(args, "input_format", "csv") == "json":
+        return _run_json_input(args)
 
     # --- Event log (long-format) mode ---
     if args.event_log:
@@ -670,6 +691,28 @@ def _run_event_log_lanes(args, figsize, color_scheme):
     return _emit_lanes(timeline, args, figsize, color_scheme, stem, default_align="absolute")
 
 
+def _run_json_input(args):
+    """--input-format json: a timelineviz events document from a file or stdin."""
+    figsize, err = _figsize_from_args(args)
+    if err:
+        return err
+    color_scheme, err = _color_scheme_from_args(args)
+    if err:
+        return err
+    try:
+        text = _load_text_input(args.csv_file)
+        timeline = timeline_from_json(text)
+    except FileNotFoundError:
+        print(f"Error: File '{args.csv_file}' not found", file=sys.stderr)
+        return 1
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    if timeline.title is None:
+        timeline.title = "Timeline"
+    return _emit_lanes(timeline, args, figsize, color_scheme, "timeline", default_align="absolute")
+
+
 def _run_entity_swimlanes(args):
     """Wide CSV with --swimlanes: one lane per entity."""
     figsize, err = _figsize_from_args(args)
@@ -732,6 +775,14 @@ def _emit_lanes(timeline, args, figsize, color_scheme, stem, *, default_align):
             return 0
         if fmt in ("facts", "facts-json"):
             return _emit_facts(timeline, args, stem, fmt)
+        if fmt == "layout-json":
+            text = to_layout_json(
+                timeline,
+                align=align,
+                threshold_days=threshold,
+                fig_width_in=figsize[0] if figsize else 15.0,
+            )
+            return _emit_text(text, args, f"{stem}.layout.json", "layout")
 
         output_file = None
         if args.output_dir:
@@ -760,6 +811,19 @@ def _emit_lanes(timeline, args, figsize, color_scheme, stem, *, default_align):
     return 0
 
 
+def _emit_text(text, args, filename, what):
+    """Write text to --output-dir/filename, or stdout without --output-dir."""
+    if args.output_dir:
+        os.makedirs(args.output_dir, exist_ok=True)
+        path = os.path.join(args.output_dir, filename)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        print(f"Saved {what} to {path}")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def _emit_facts(timeline, args, stem, fmt):
     """Write --format facts / facts-json, optionally through --brief-template."""
     text = to_facts(timeline, format="json" if fmt == "facts-json" else "markdown")
@@ -774,15 +838,7 @@ def _emit_facts(timeline, args, stem, fmt):
             return 1
         text = fill_brief(template, text, title=timeline.title)
         suffix = "brief.md"
-    if args.output_dir:
-        os.makedirs(args.output_dir, exist_ok=True)
-        path = os.path.join(args.output_dir, f"{stem}.{suffix}")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
-        print(f"Saved {'brief' if template_path else 'facts'} to {path}")
-    else:
-        sys.stdout.write(text)
-    return 0
+    return _emit_text(text, args, f"{stem}.{suffix}", "brief" if template_path else "facts")
 
 
 def _run_promtest(args):

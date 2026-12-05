@@ -8,7 +8,7 @@ EVENT_LOG_OUT ?= images
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install sync lock lint format format-check test test-html test-verbose test-no-cov build dist-check check clean publish version cli-help precommit-install example-charts example-event-log
+.PHONY: help install sync lock lint format format-check test test-html test-verbose test-no-cov build dist-check check clean publish version cli-help precommit-install example-charts example-event-log conformance
 
 help:
 	@echo "timelineviz — targets"
@@ -32,6 +32,7 @@ help:
 	@echo "  make cli-help        timelineviz --help"
 	@echo "  make precommit-install  Install local git hooks"
 	@echo "  make example-charts  Regenerate docs images (examples/gen_charts.py)"
+	@echo "  make conformance     Regenerate conformance/cases/*.json after an intended layout change"
 	@echo "  make example-event-log  Smoke-test --event-log on EVENT_LOG_CSV → EVENT_LOG_OUT/event_log_timeline.png"
 	@echo "                          (override: make example-event-log EVENT_LOG_CSV=foo.csv EVENT_LOG_OUT=out)"
 	@echo ""
@@ -108,3 +109,6 @@ example-event-log:
 		--output-dir $(EVENT_LOG_OUT) \
 		--no-show
 	@echo "Wrote $(EVENT_LOG_OUT)/event_log_timeline.png"
+
+conformance:
+	uv run python -m timelineviz.tests.conformance_cases

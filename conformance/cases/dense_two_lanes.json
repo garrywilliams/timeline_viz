@@ -1,0 +1,965 @@
+{
+ "name": "dense_two_lanes",
+ "description": "36 crowded events in two lanes at 10in wide",
+ "measure": {
+  "kind": "fixed",
+  "char_width_pt": 5.4
+ },
+ "events": {
+  "version": 1,
+  "title": "Dense, seed 7",
+  "events": [
+   {
+    "time": "2025-01-01T08:10:57.788Z",
+    "label": "sync",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T08:13:51.970Z",
+    "label": "cache sync",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T08:28:37.644Z",
+    "label": "deploy",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T08:28:48.987Z",
+    "label": "db retry",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T08:34:20.950Z",
+    "label": "export",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T08:40:44.044Z",
+    "label": "sync db db deploy",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T08:40:59.582Z",
+    "label": "sync",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T08:45:22.995Z",
+    "label": "db",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T08:49:16.442Z",
+    "label": "timeout timeout",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T09:01:00.918Z",
+    "label": "deploy timeout auth",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T09:09:27.906Z",
+    "label": "timeout retry",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T09:14:01.883Z",
+    "label": "deploy sync cache timeout",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T09:15:28.829Z",
+    "label": "retry cache queue export",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T09:20:58.837Z",
+    "label": "deploy sync retry queue",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T09:30:33.012Z",
+    "label": "auth cache",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T09:35:06.306Z",
+    "label": "export export retry",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T09:41:40.362Z",
+    "label": "retry",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T09:47:52.506Z",
+    "label": "cache export db",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T09:52:18.472Z",
+    "label": "deploy auth sync",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T09:56:07.519Z",
+    "label": "auth timeout deploy",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T09:56:55.764Z",
+    "label": "timeout",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T10:07:41.210Z",
+    "label": "auth auth auth retry",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:14:19.692Z",
+    "label": "queue retry deploy retry",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:15:36.324Z",
+    "label": "queue queue",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T10:18:50Z",
+    "label": "deploy",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:21:53.358Z",
+    "label": "cache retry",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:23:08.807Z",
+    "label": "deploy db deploy export",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:26:51.335Z",
+    "label": "db export queue retry",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T10:28:40.785Z",
+    "label": "db export export db",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:29:50.608Z",
+    "label": "db",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T10:34:05.038Z",
+    "label": "cache retry timeout cache",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:37:48.528Z",
+    "label": "timeout",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:50:49.529Z",
+    "label": "export",
+    "lane": "api"
+   },
+   {
+    "time": "2025-01-01T10:51:42.368Z",
+    "label": "deploy queue db db",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:57:21.613Z",
+    "label": "cache timeout retry timeout",
+    "lane": "worker"
+   },
+   {
+    "time": "2025-01-01T10:59:46.358Z",
+    "label": "queue",
+    "lane": "worker"
+   }
+  ]
+ },
+ "options": {
+  "align": "absolute",
+  "threshold_ms": null,
+  "width_pt": 720,
+  "gutter_pt": 50,
+  "varying_height": false
+ },
+ "expected": {
+  "version": 1,
+  "title": "Dense, seed 7",
+  "align": "absolute",
+  "units": {
+   "x": "ms",
+   "size": "pt"
+  },
+  "width_pt": 720.0,
+  "gutter_pt": 50.0,
+  "height_pt": 540.8,
+  "threshold_ms": null,
+  "lanes": [
+   {
+    "name": "worker",
+    "top_pt": 0.0,
+    "baseline_pt": 163.0,
+    "above_pt": 163.0,
+    "below_pt": 163.0
+   },
+   {
+    "name": "api",
+    "top_pt": 326.0,
+    "baseline_pt": 433.4,
+    "above_pt": 107.4,
+    "below_pt": 107.4
+   }
+  ],
+  "panels": [
+   {
+    "x_lo": 1735718450073.8,
+    "x_hi": 1735729794072.2,
+    "left_pt": 71.6,
+    "width_pt": 626.8,
+    "events": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35
+    ]
+   }
+  ],
+  "breaks": [],
+  "events": [
+   {
+    "index": 0,
+    "time": "2025-01-01T08:10:57.788Z",
+    "label": "sync",
+    "lane": "worker",
+    "x": 1735719057788
+   },
+   {
+    "index": 1,
+    "time": "2025-01-01T08:13:51.970Z",
+    "label": "cache sync",
+    "lane": "api",
+    "x": 1735719231970
+   },
+   {
+    "index": 2,
+    "time": "2025-01-01T08:28:37.644Z",
+    "label": "deploy",
+    "lane": "api",
+    "x": 1735720117644
+   },
+   {
+    "index": 3,
+    "time": "2025-01-01T08:28:48.987Z",
+    "label": "db retry",
+    "lane": "api",
+    "x": 1735720128987
+   },
+   {
+    "index": 4,
+    "time": "2025-01-01T08:34:20.950Z",
+    "label": "export",
+    "lane": "worker",
+    "x": 1735720460950
+   },
+   {
+    "index": 5,
+    "time": "2025-01-01T08:40:44.044Z",
+    "label": "sync db db deploy",
+    "lane": "api",
+    "x": 1735720844044
+   },
+   {
+    "index": 6,
+    "time": "2025-01-01T08:40:59.582Z",
+    "label": "sync",
+    "lane": "worker",
+    "x": 1735720859582
+   },
+   {
+    "index": 7,
+    "time": "2025-01-01T08:45:22.995Z",
+    "label": "db",
+    "lane": "api",
+    "x": 1735721122995
+   },
+   {
+    "index": 8,
+    "time": "2025-01-01T08:49:16.442Z",
+    "label": "timeout timeout",
+    "lane": "api",
+    "x": 1735721356442
+   },
+   {
+    "index": 9,
+    "time": "2025-01-01T09:01:00.918Z",
+    "label": "deploy timeout auth",
+    "lane": "worker",
+    "x": 1735722060918
+   },
+   {
+    "index": 10,
+    "time": "2025-01-01T09:09:27.906Z",
+    "label": "timeout retry",
+    "lane": "worker",
+    "x": 1735722567906
+   },
+   {
+    "index": 11,
+    "time": "2025-01-01T09:14:01.883Z",
+    "label": "deploy sync cache timeout",
+    "lane": "worker",
+    "x": 1735722841883
+   },
+   {
+    "index": 12,
+    "time": "2025-01-01T09:15:28.829Z",
+    "label": "retry cache queue export",
+    "lane": "worker",
+    "x": 1735722928829
+   },
+   {
+    "index": 13,
+    "time": "2025-01-01T09:20:58.837Z",
+    "label": "deploy sync retry queue",
+    "lane": "api",
+    "x": 1735723258837
+   },
+   {
+    "index": 14,
+    "time": "2025-01-01T09:30:33.012Z",
+    "label": "auth cache",
+    "lane": "api",
+    "x": 1735723833012
+   },
+   {
+    "index": 15,
+    "time": "2025-01-01T09:35:06.306Z",
+    "label": "export export retry",
+    "lane": "api",
+    "x": 1735724106306
+   },
+   {
+    "index": 16,
+    "time": "2025-01-01T09:41:40.362Z",
+    "label": "retry",
+    "lane": "api",
+    "x": 1735724500362
+   },
+   {
+    "index": 17,
+    "time": "2025-01-01T09:47:52.506Z",
+    "label": "cache export db",
+    "lane": "api",
+    "x": 1735724872506
+   },
+   {
+    "index": 18,
+    "time": "2025-01-01T09:52:18.472Z",
+    "label": "deploy auth sync",
+    "lane": "worker",
+    "x": 1735725138472
+   },
+   {
+    "index": 19,
+    "time": "2025-01-01T09:56:07.519Z",
+    "label": "auth timeout deploy",
+    "lane": "api",
+    "x": 1735725367519
+   },
+   {
+    "index": 20,
+    "time": "2025-01-01T09:56:55.764Z",
+    "label": "timeout",
+    "lane": "api",
+    "x": 1735725415764
+   },
+   {
+    "index": 21,
+    "time": "2025-01-01T10:07:41.210Z",
+    "label": "auth auth auth retry",
+    "lane": "worker",
+    "x": 1735726061210
+   },
+   {
+    "index": 22,
+    "time": "2025-01-01T10:14:19.692Z",
+    "label": "queue retry deploy retry",
+    "lane": "worker",
+    "x": 1735726459692
+   },
+   {
+    "index": 23,
+    "time": "2025-01-01T10:15:36.324Z",
+    "label": "queue queue",
+    "lane": "api",
+    "x": 1735726536324
+   },
+   {
+    "index": 24,
+    "time": "2025-01-01T10:18:50Z",
+    "label": "deploy",
+    "lane": "worker",
+    "x": 1735726730000
+   },
+   {
+    "index": 25,
+    "time": "2025-01-01T10:21:53.358Z",
+    "label": "cache retry",
+    "lane": "worker",
+    "x": 1735726913358
+   },
+   {
+    "index": 26,
+    "time": "2025-01-01T10:23:08.807Z",
+    "label": "deploy db deploy export",
+    "lane": "worker",
+    "x": 1735726988807
+   },
+   {
+    "index": 27,
+    "time": "2025-01-01T10:26:51.335Z",
+    "label": "db export queue retry",
+    "lane": "api",
+    "x": 1735727211335
+   },
+   {
+    "index": 28,
+    "time": "2025-01-01T10:28:40.785Z",
+    "label": "db export export db",
+    "lane": "worker",
+    "x": 1735727320785
+   },
+   {
+    "index": 29,
+    "time": "2025-01-01T10:29:50.608Z",
+    "label": "db",
+    "lane": "api",
+    "x": 1735727390608
+   },
+   {
+    "index": 30,
+    "time": "2025-01-01T10:34:05.038Z",
+    "label": "cache retry timeout cache",
+    "lane": "worker",
+    "x": 1735727645038
+   },
+   {
+    "index": 31,
+    "time": "2025-01-01T10:37:48.528Z",
+    "label": "timeout",
+    "lane": "worker",
+    "x": 1735727868528
+   },
+   {
+    "index": 32,
+    "time": "2025-01-01T10:50:49.529Z",
+    "label": "export",
+    "lane": "api",
+    "x": 1735728649529
+   },
+   {
+    "index": 33,
+    "time": "2025-01-01T10:51:42.368Z",
+    "label": "deploy queue db db",
+    "lane": "worker",
+    "x": 1735728702368
+   },
+   {
+    "index": 34,
+    "time": "2025-01-01T10:57:21.613Z",
+    "label": "cache timeout retry timeout",
+    "lane": "worker",
+    "x": 1735729041613
+   },
+   {
+    "index": 35,
+    "time": "2025-01-01T10:59:46.358Z",
+    "label": "queue",
+    "lane": "worker",
+    "x": 1735729186358
+   }
+  ],
+  "labels": [
+   {
+    "event": 0,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735718780884.401,
+    "box_hi": 1735719334691.599,
+    "offset_pt": 26.0,
+    "width_pt": 30.6,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 1,
+    "lane": 1,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735718661874.356,
+    "box_hi": 1735719802065.644,
+    "offset_pt": 26.0,
+    "width_pt": 63.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 2,
+    "lane": 1,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735719743009.72,
+    "box_hi": 1735720492278.28,
+    "offset_pt": 26.0,
+    "width_pt": 41.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 3,
+    "lane": 1,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735719966102.531,
+    "box_hi": 1735720910832.455,
+    "offset_pt": 26.0,
+    "width_pt": 52.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 4,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735720086315.72,
+    "box_hi": 1735720835584.28,
+    "offset_pt": 26.0,
+    "width_pt": 41.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 5,
+    "lane": 1,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735720681159.53,
+    "box_hi": 1735722505465.591,
+    "offset_pt": 26.0,
+    "width_pt": 100.8,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 6,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735720582678.402,
+    "box_hi": 1735721136485.599,
+    "offset_pt": 26.0,
+    "width_pt": 30.6,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 7,
+    "lane": 1,
+    "side": "above",
+    "level": 1,
+    "box_lo": 1735720943822.083,
+    "box_hi": 1735721302167.917,
+    "offset_pt": 53.8,
+    "width_pt": 19.8,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 8,
+    "lane": 1,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735721193557.53,
+    "box_hi": 1735722822402.227,
+    "offset_pt": 26.0,
+    "width_pt": 90.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 9,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735721051034.288,
+    "box_hi": 1735723070801.712,
+    "offset_pt": 26.0,
+    "width_pt": 111.6,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 10,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735721851214.333,
+    "box_hi": 1735723284597.667,
+    "offset_pt": 26.0,
+    "width_pt": 79.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 11,
+    "lane": 0,
+    "side": "below",
+    "level": 1,
+    "box_lo": 1735721538807.242,
+    "box_hi": 1735724144958.757,
+    "offset_pt": 53.8,
+    "width_pt": 144.0,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 12,
+    "lane": 0,
+    "side": "above",
+    "level": 1,
+    "box_lo": 1735721674618.583,
+    "box_hi": 1735724183039.417,
+    "offset_pt": 53.8,
+    "width_pt": 138.6,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 13,
+    "lane": 1,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735723095952.53,
+    "box_hi": 1735725506642.682,
+    "offset_pt": 26.0,
+    "width_pt": 133.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 14,
+    "lane": 1,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735723262916.356,
+    "box_hi": 1735724403107.644,
+    "offset_pt": 26.0,
+    "width_pt": 63.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 15,
+    "lane": 1,
+    "side": "below",
+    "level": 1,
+    "box_lo": 1735723096422.288,
+    "box_hi": 1735725116189.712,
+    "offset_pt": 53.8,
+    "width_pt": 111.6,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 16,
+    "lane": 1,
+    "side": "above",
+    "level": 1,
+    "box_lo": 1735724174593.061,
+    "box_hi": 1735724826130.939,
+    "offset_pt": 53.8,
+    "width_pt": 36.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 17,
+    "lane": 1,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735724709621.53,
+    "box_hi": 1735726338466.227,
+    "offset_pt": 26.0,
+    "width_pt": 90.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 18,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735724275184.311,
+    "box_hi": 1735726001759.689,
+    "offset_pt": 26.0,
+    "width_pt": 95.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 19,
+    "lane": 1,
+    "side": "below",
+    "level": 2,
+    "box_lo": 1735724357635.288,
+    "box_hi": 1735726377402.712,
+    "offset_pt": 81.6,
+    "width_pt": 111.6,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 20,
+    "lane": 1,
+    "side": "above",
+    "level": 2,
+    "box_lo": 1735724992264.379,
+    "box_hi": 1735725839263.621,
+    "offset_pt": 81.6,
+    "width_pt": 46.8,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 21,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735725002460.947,
+    "box_hi": 1735727119959.053,
+    "offset_pt": 26.0,
+    "width_pt": 117.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 22,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735726296807.53,
+    "box_hi": 1735728805228.363,
+    "offset_pt": 26.0,
+    "width_pt": 138.6,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 23,
+    "lane": 1,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735725917363.015,
+    "box_hi": 1735727155284.985,
+    "offset_pt": 26.0,
+    "width_pt": 68.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 24,
+    "lane": 0,
+    "side": "above",
+    "level": 2,
+    "box_lo": 1735726355365.72,
+    "box_hi": 1735727104634.28,
+    "offset_pt": 81.6,
+    "width_pt": 41.4,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 25,
+    "lane": 0,
+    "side": "below",
+    "level": 2,
+    "box_lo": 1735726294397.015,
+    "box_hi": 1735727532318.985,
+    "offset_pt": 81.6,
+    "width_pt": 68.4,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 26,
+    "lane": 0,
+    "side": "above",
+    "level": 3,
+    "box_lo": 1735725783461.924,
+    "box_hi": 1735728194152.075,
+    "offset_pt": 109.4,
+    "width_pt": 133.2,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 27,
+    "lane": 1,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735727048450.531,
+    "box_hi": 1735729263679.318,
+    "offset_pt": 26.0,
+    "width_pt": 122.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 28,
+    "lane": 0,
+    "side": "above",
+    "level": 1,
+    "box_lo": 1735727157900.53,
+    "box_hi": 1735729177667.954,
+    "offset_pt": 53.8,
+    "width_pt": 111.6,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 29,
+    "lane": 1,
+    "side": "below",
+    "level": 1,
+    "box_lo": 1735727211435.083,
+    "box_hi": 1735727569780.917,
+    "offset_pt": 53.8,
+    "width_pt": 19.8,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 30,
+    "lane": 0,
+    "side": "below",
+    "level": 3,
+    "box_lo": 1735726341962.242,
+    "box_hi": 1735728948113.757,
+    "offset_pt": 109.4,
+    "width_pt": 144.0,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 31,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1735727445028.379,
+    "box_hi": 1735728292027.621,
+    "offset_pt": 26.0,
+    "width_pt": 46.8,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 32,
+    "lane": 1,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735728274894.72,
+    "box_hi": 1735729024163.28,
+    "offset_pt": 26.0,
+    "width_pt": 41.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 33,
+    "lane": 0,
+    "side": "below",
+    "level": 4,
+    "box_lo": 1735727741349.629,
+    "box_hi": 1735729663386.371,
+    "offset_pt": 137.2,
+    "width_pt": 106.2,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 34,
+    "lane": 0,
+    "side": "above",
+    "level": 4,
+    "box_lo": 1735726992459.321,
+    "box_hi": 1735729794072.2,
+    "offset_pt": 137.2,
+    "width_pt": 154.8,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 35,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1735729023473.53,
+    "box_hi": 1735729675011.409,
+    "offset_pt": 26.0,
+    "width_pt": 36.0,
+    "height_pt": 19.8,
+    "fallback": false
+   }
+  ]
+ }
+}
