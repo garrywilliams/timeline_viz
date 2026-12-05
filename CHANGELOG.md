@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Labels past the chart edge on narrow charts.** A label wider than its panel was centred on its event without any bound, so at phone widths the labels of the last panel ran past the right edge (and were cut off), without being marked `fallback`. Such a label is now kept inside the panel's share of the width (the panel plus the outer margin, or half the break gap towards a neighbour). A label wider than even that is marked `fallback`. Layouts where every label fits its panel are unchanged.
+- Conformance: two new cases, `narrow_wide_labels` and `narrow_too_wide_fallback`, and the test suite checks that labels stay within bounds.
+
 ### npm package
 
 - `@garrywilliams/timelineviz` 0.1.2: export `./package.json`, so tools can read `@garrywilliams/timelineviz/package.json` (it threw `ERR_PACKAGE_PATH_NOT_EXPORTED`).

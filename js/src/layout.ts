@@ -96,14 +96,28 @@ function sum(values: number[]): number {
   return total;
 }
 
-function panelWidths(needsPt: number[], availableIn: number): number[] {
+function panelWidths(needsPt: number[], availableIn: number, minIn: number = MIN_PANEL_IN): number[] {
   const total = sum(needsPt) || 1.0;
-  const widths = needsPt.map((n) => Math.max((availableIn * n) / total, MIN_PANEL_IN));
+  const widths = needsPt.map((n) => Math.max((availableIn * n) / total, minIn));
   const scale = availableIn / sum(widths);
   return widths.map((w) => w * scale);
 }
 
-function boxCandidates(x: number, w: number, lo: number, hi: number, margin: number): [number, number][] {
+function boxCandidates(
+  x: number,
+  w: number,
+  lo: number,
+  hi: number,
+  margin: number,
+  outerLo: number | null = null,
+  outerHi: number | null = null,
+  limitLo: number | null = null,
+  limitHi: number | null = null,
+): [number, number][] {
+  if (outerLo !== null && outerHi !== null && w > hi - lo) {
+    [lo, hi] = [outerLo, outerHi];
+    if (limitLo !== null && limitHi !== null && w > hi - lo) [lo, hi] = [limitLo, limitHi];
+  }
   const raw: [number, number][] = [
     [x - w / 2, x + w / 2],
     [x + margin - w, x + margin],
@@ -138,7 +152,12 @@ export function packLabels(
   xHi: number,
   dataPerPt: number,
   varyingHeight = false,
+  outerLo: number | null = null,
+  outerHi: number | null = null,
+  limitLo: number | null = null,
+  limitHi: number | null = null,
 ): Placement[] {
+  const room = outerLo === null || outerHi === null ? xHi - xLo : outerHi - outerLo;
   const placed: Placement[] = [];
   const levelH = (sizesPt.length ? Math.max(...sizesPt.map(([, h]) => h)) : 0.0) + LEVEL_GAP;
   const gap = BOX_H_GAP * dataPerPt;
@@ -150,7 +169,7 @@ export function packLabels(
     const w = wPt * dataPerPt;
     const minLevel = varyingHeight ? Math.floor(j / 2) % VARYING_HEIGHT_CYCLE : 0;
     const sides = [preferred, -preferred];
-    const cands = boxCandidates(x, w, xLo, xHi, margin);
+    const cands = boxCandidates(x, w, xLo, xHi, margin, outerLo, outerHi, limitLo, limitHi);
     const maxLevel = (placed.length ? Math.max(...placed.map((p) => p.level)) : -1) + 2;
 
     let best: [number, number, number, number] | null = null;
@@ -165,7 +184,7 @@ export function packLabels(
       }
     }
 
-    const fallback = best === null;
+    let fallback = best === null;
     if (best === null) {
       const side = preferred;
       const onSide = placed.filter((p) => p.side === side).map((p) => p.level);
@@ -173,6 +192,7 @@ export function packLabels(
       best = [side, level, cands[0][0], cands[0][1]];
     }
 
+    fallback = fallback || w > room; // wider than the space it may use
     const [side, level, bLo, bHi] = best;
     placed.push({
       index: j,
@@ -241,7 +261,10 @@ export function computeLayout(input: EventsDocument | TimelineEvent[], options: 
     }
     return Math.max(...[...perLane.values()].map((w) => Math.max(sum(w) / 2.0, Math.max(...w))));
   });
-  const widthsIn = panelWidths(needs, Math.max(available, MIN_PANEL_IN * nPanels));
+  // Panels never exceed the requested width: when the minimum panel width does
+  // not fit, the minimum shrinks to an equal share.
+  const minIn = available > 0 ? Math.min(MIN_PANEL_IN, available / nPanels) : MIN_PANEL_IN;
+  const widthsIn = panelWidths(needs, Math.max(available, minIn * nPanels), minIn);
 
   const panels: { indices: number[]; x_lo: number; x_hi: number; left_in: number; width_in: number }[] = [];
   const labels: Placement[] = [];
@@ -252,6 +275,14 @@ export function computeLayout(input: EventsDocument | TimelineEvent[], options: 
     const [xLo, xHi] = panelXRange(cluster);
     panels.push({ indices: idx, x_lo: xLo, x_hi: xHi, left_in: left, width_in: wIn });
     const dataPerPt = (xHi - xLo) / (wIn * 72.0);
+    // Labels wider than the panel may use its share of the space around it:
+    // the outer margin at either end, half the break gap between panels.
+    const leftRoom = c === 0 ? MARGIN_X_IN : BREAK_GAP_IN / 2;
+    const rightRoom = c === nPanels - 1 ? MARGIN_X_IN : BREAK_GAP_IN / 2;
+    const outerLo = xLo - leftRoom * 72.0 * dataPerPt;
+    const outerHi = xHi + rightRoom * 72.0 * dataPerPt;
+    const limitLo = xLo - (left - gutterIn) * 72.0 * dataPerPt;
+    const limitHi = xHi + (figWidthIn - left - wIn) * 72.0 * dataPerPt;
     for (const key of order) {
       const members = idx.filter((i) => laneKeys[i] === key);
       if (!members.length) continue;
@@ -262,6 +293,10 @@ export function computeLayout(input: EventsDocument | TimelineEvent[], options: 
         xHi,
         dataPerPt,
         options.varyingHeight ?? false,
+        outerLo,
+        outerHi,
+        limitLo,
+        limitHi,
       );
       placed.forEach((p, k) => {
         p.index = members[k];

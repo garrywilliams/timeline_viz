@@ -88,6 +88,19 @@ def case_inputs() -> list[dict]:
         title="Multi-line labels",
     )
     single = Timeline([Event(pd.Timestamp("2024-02-29T12:00:00"), "Only event")])
+    # A record received months before a burst of events seconds apart, drawn at
+    # phone width: the burst's labels are wider than their panel.
+    burst = pd.Timestamp("2026-12-05T13:07:00")
+    narrow = Timeline(
+        [
+            Event(pd.Timestamp("2026-10-03T16:00:00"), "Received", "Record"),
+            Event(burst, "v1 from importer", "Record"),
+            Event(burst + pd.Timedelta(seconds=38), "Check refused v1", "Check"),
+            Event(burst + pd.Timedelta(seconds=40), "v2 edited by hand now", "Record"),
+            Event(burst + pd.Timedelta(seconds=41), "Check accepted v2", "Check"),
+        ],
+        title="Narrow chart, wide labels",
+    )
 
     def opts(**kw):
         base = {
@@ -153,6 +166,18 @@ def case_inputs() -> list[dict]:
             "description": "One event: the panel spans an hour either side",
             "events": _events(single),
             "options": opts(),
+        },
+        {
+            "name": "narrow_wide_labels",
+            "description": "Phone width: labels wider than their panel use the margins, not the space past the edge",
+            "events": _events(narrow),
+            "options": opts(width_pt=240, threshold_ms=12 * 3_600_000),
+        },
+        {
+            "name": "narrow_too_wide_fallback",
+            "description": "Narrower still: a label wider than its panel and margins is marked fallback",
+            "events": _events(narrow),
+            "options": opts(width_pt=240, gutter_pt=60, threshold_ms=12 * 3_600_000),
         },
     ]
 

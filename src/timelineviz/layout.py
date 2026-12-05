@@ -23,7 +23,10 @@ Each label is placed greedily in time order at the lowest level where:
 
 A box may be centred on its event or anchored to the left/right of it, and is
 kept inside its panel, which lets close events share low tracks instead of
-stacking. This replaces the old fixed alternate-up/down placement, which
+stacking. A box wider than its panel may also use the panel's share of the
+space around it (the outer margin at either end, half the break gap between
+panels); a box wider than even that is marked ``fallback`` and kept inside
+the chart if it fits. Panels never exceed the requested width. This replaces the old fixed alternate-up/down placement, which
 overlapped whenever neighbouring labels were wide.
 """
 
@@ -177,20 +180,30 @@ def _panel_x_range(cluster: np.ndarray) -> tuple[float, float]:
     return lo - pad, hi + pad
 
 
-def _panel_widths(needs_pt: Sequence[float], available_in: float) -> list[float]:
+def _panel_widths(
+    needs_pt: Sequence[float], available_in: float, min_in: float = MIN_PANEL_IN
+) -> list[float]:
     """Split ``available_in`` across panels in proportion to label space needed."""
     total = sum(needs_pt) or 1.0
-    widths = [max(available_in * n / total, MIN_PANEL_IN) for n in needs_pt]
+    widths = [max(available_in * n / total, min_in) for n in needs_pt]
     scale = available_in / sum(widths)
     return [w * scale for w in widths]
 
 
-def _box_candidates(x, w, lo, hi, margin):
+def _box_candidates(
+    x, w, lo, hi, margin, outer_lo=None, outer_hi=None, limit_lo=None, limit_hi=None
+):
     """Candidate (box_lo, box_hi) for a box of data-width ``w`` covering ``x``.
 
     Centred first (most natural), then extending left, then right; each is
-    shifted to stay inside ``[lo, hi]`` while still covering ``x``.
+    shifted to stay inside ``[lo, hi]`` while still covering ``x``. A box wider
+    than ``[lo, hi]`` is kept inside ``[outer_lo, outer_hi]`` instead, when given,
+    and one wider than that inside ``[limit_lo, limit_hi]`` (the whole chart).
     """
+    if outer_lo is not None and w > hi - lo:
+        lo, hi = outer_lo, outer_hi
+        if limit_lo is not None and w > hi - lo:
+            lo, hi = limit_lo, limit_hi
     raw = [
         (x - w / 2, x + w / 2),
         (x + margin - w, x + margin),
@@ -230,8 +243,18 @@ def pack_labels(
     *,
     varying_height: bool = False,
     index_offset: int = 0,
+    outer_lo: float | None = None,
+    outer_hi: float | None = None,
+    limit_lo: float | None = None,
+    limit_hi: float | None = None,
 ) -> list[LabelPlacement]:
-    """Place label boxes for one panel. See the module docstring for the rules."""
+    """Place label boxes for one panel. See the module docstring for the rules.
+
+    ``outer_lo`` / ``outer_hi`` bound boxes too wide for ``[x_lo, x_hi]`` (the
+    panel plus its share of the margins). A box wider than even that is marked
+    ``fallback`` and kept inside ``limit_lo`` / ``limit_hi`` (the chart) if it fits.
+    """
+    room = (x_hi - x_lo) if outer_lo is None else (outer_hi - outer_lo)
     placed: list[LabelPlacement] = []
     level_h = max((h for _, h in sizes_pt), default=0.0) + LEVEL_GAP
     gap = BOX_H_GAP * data_per_pt
@@ -242,7 +265,7 @@ def pack_labels(
         w = w_pt * data_per_pt
         min_level = (j // 2) % VARYING_HEIGHT_CYCLE if varying_height else 0
         sides = (preferred, -preferred)
-        cands = _box_candidates(x, w, x_lo, x_hi, margin)
+        cands = _box_candidates(x, w, x_lo, x_hi, margin, outer_lo, outer_hi, limit_lo, limit_hi)
         max_level = max((p.level for p in placed), default=-1) + 2
 
         best = None
@@ -267,6 +290,7 @@ def pack_labels(
             level = max(level, min_level)
             best = (side, level, *cands[0])
 
+        fallback = fallback or w > room  # wider than the space it may use
         side, level, b_lo, b_hi = best
         placed.append(
             LabelPlacement(
@@ -345,11 +369,14 @@ def compute_layout(
         for i in idx:
             per_lane.setdefault(lane_keys[i], []).append(sizes[i][0])
         needs.append(max(max(sum(w) / 2.0, max(w)) for w in per_lane.values()))
-    widths_in = _panel_widths(needs, max(available, MIN_PANEL_IN * n))
+    # Panels never exceed the requested width: when the minimum panel width
+    # does not fit, the minimum shrinks to an equal share.
+    min_in = min(MIN_PANEL_IN, available / n) if available > 0 else MIN_PANEL_IN
+    widths_in = _panel_widths(needs, max(available, min_in * n), min_in)
 
     panels, labels = [], []
     left = left0
-    for cluster, idx, w_in in zip(clusters, cluster_indices, widths_in):
+    for c, (cluster, idx, w_in) in enumerate(zip(clusters, cluster_indices, widths_in)):
         x_lo, x_hi = _panel_x_range(cluster)
         panel = PanelLayout(
             indices=list(idx),
@@ -360,6 +387,15 @@ def compute_layout(
             max_ticks=max(2, int(w_in / MAX_TICK_SPACING_IN)),
         )
         panels.append(panel)
+        # A label wider than its panel may use the panel's share of the space
+        # around it: the outer margin at either end, half the break gap between
+        # panels. Shares never overlap, so labels of adjacent panels cannot.
+        left_room = MARGIN_X_IN if c == 0 else BREAK_GAP_IN / 2
+        right_room = MARGIN_X_IN if c == n - 1 else BREAK_GAP_IN / 2
+        outer_lo = x_lo - left_room * 72.0 * panel.data_per_pt
+        outer_hi = x_hi + right_room * 72.0 * panel.data_per_pt
+        limit_lo = x_lo - (left - gutter_in) * 72.0 * panel.data_per_pt
+        limit_hi = x_hi + (fig_width_in - left - w_in) * 72.0 * panel.data_per_pt
         for key in order:
             members = [i for i in idx if lane_keys[i] == key]
             if not members:
@@ -371,6 +407,10 @@ def compute_layout(
                 x_hi,
                 panel.data_per_pt,
                 varying_height=varying_height,
+                outer_lo=outer_lo,
+                outer_hi=outer_hi,
+                limit_lo=limit_lo,
+                limit_hi=limit_hi,
             )
             for p, i in zip(placed, members):
                 p.index = i

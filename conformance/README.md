@@ -42,7 +42,7 @@ Python: `timeline_from_json()` / `timeline_to_json()`. CLI: `timelineviz events.
 
 To draw a label in panel `p` and lane `l`, map `x` with `left_pt + (x - x_lo) / (x_hi - x_lo) * width_pt`. The box's near edge is `offset_pt` above (`baseline_pt - offset_pt`) or below (`baseline_pt + offset_pt`) the lane line. Draw a connector from the event's point on the line to that edge.
 
-`fallback: true` means no position satisfied the packing rules. The box is stacked above everything on its side, and its connector may run behind another box.
+`fallback: true` means the label could not be placed cleanly. Either no position satisfied the packing rules (the box is stacked above everything on its side, and its connector may run behind another box), or the box is wider than its panel's share of the width (below), so it extends past it. Renderers draw fallback boxes differently, and a caller can widen the chart when it sees them.
 
 ## The algorithm
 
@@ -54,6 +54,7 @@ The reference is [`src/timelineviz/layout.py`](../src/timelineviz/layout.py): `f
    1. overlap another box in the same track;
    2. need a connector through a lower box;
    3. cover the connector of a taller label already placed.
+   A box wider than its panel is kept inside the panel's *share* instead: the panel plus the outer margin (0.3in) at either end of the chart, or half the break gap (0.35in) towards a neighbouring panel. Shares never overlap, so labels of adjacent panels cannot collide. A box wider than its share is placed the same way but marked `fallback`.
 4. Size each lane to fit its tallest stacks.
 
 Implementations must use the same arithmetic as the reference: `days = ms / 86400000`, the same constants, and the same order of operations. Then comparisons in the packer agree exactly, not just approximately.
