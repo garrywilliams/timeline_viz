@@ -1,0 +1,311 @@
+{
+ "name": "incident_single_lane",
+ "description": "One unnamed lane with a 2-minute break",
+ "measure": {
+  "kind": "fixed",
+  "char_width_pt": 5.4
+ },
+ "events": {
+  "version": 1,
+  "title": "Incident log",
+  "events": [
+   {
+    "time": "2024-06-01T10:00:00Z",
+    "label": "service starting"
+   },
+   {
+    "time": "2024-06-01T10:00:01.234Z",
+    "label": "config loaded"
+   },
+   {
+    "time": "2024-06-01T10:00:05.100Z",
+    "label": "connected to db"
+   },
+   {
+    "time": "2024-06-01T10:01:00Z",
+    "label": "retry attempt 1"
+   },
+   {
+    "time": "2024-06-01T10:01:30.500Z",
+    "label": "upstream timeout"
+   },
+   {
+    "time": "2024-06-01T10:01:31Z",
+    "label": "circuit opened"
+   },
+   {
+    "time": "2024-06-01T10:02:00Z",
+    "label": "health check ok"
+   },
+   {
+    "time": "2024-06-01T10:05:00Z",
+    "label": "payment provider 503"
+   },
+   {
+    "time": "2024-06-01T10:05:15.250Z",
+    "label": "queue depth high"
+   },
+   {
+    "time": "2024-06-01T10:06:00Z",
+    "label": "incident acknowledged"
+   }
+  ]
+ },
+ "options": {
+  "align": "absolute",
+  "threshold_ms": 120000,
+  "width_pt": 1080,
+  "gutter_pt": 0,
+  "varying_height": false
+ },
+ "expected": {
+  "version": 1,
+  "title": "Incident log",
+  "align": "absolute",
+  "units": {
+   "x": "ms",
+   "size": "pt"
+  },
+  "width_pt": 1080.0,
+  "gutter_pt": 0.0,
+  "height_pt": 131.4,
+  "threshold_ms": 120000.0,
+  "lanes": [
+   {
+    "name": null,
+    "top_pt": 0.0,
+    "baseline_pt": 79.6,
+    "above_pt": 79.6,
+    "below_pt": 51.8
+   }
+  ],
+  "panels": [
+   {
+    "x_lo": 1717235992800.0,
+    "x_hi": 1717236127200.0,
+    "left_pt": 21.6,
+    "width_pt": 642.178,
+    "events": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   {
+    "x_lo": 1717236296400.0,
+    "x_hi": 1717236363600.0,
+    "left_pt": 714.178,
+    "width_pt": 344.222,
+    "events": [
+     7,
+     8,
+     9
+    ]
+   }
+  ],
+  "breaks": [
+   {
+    "after_panel": 0,
+    "gap_ms": 180000.0
+   }
+  ],
+  "events": [
+   {
+    "index": 0,
+    "time": "2024-06-01T10:00:00Z",
+    "label": "service starting",
+    "lane": null,
+    "x": 1717236000000
+   },
+   {
+    "index": 1,
+    "time": "2024-06-01T10:00:01.234Z",
+    "label": "config loaded",
+    "lane": null,
+    "x": 1717236001234
+   },
+   {
+    "index": 2,
+    "time": "2024-06-01T10:00:05.100Z",
+    "label": "connected to db",
+    "lane": null,
+    "x": 1717236005100
+   },
+   {
+    "index": 3,
+    "time": "2024-06-01T10:01:00Z",
+    "label": "retry attempt 1",
+    "lane": null,
+    "x": 1717236060000
+   },
+   {
+    "index": 4,
+    "time": "2024-06-01T10:01:30.500Z",
+    "label": "upstream timeout",
+    "lane": null,
+    "x": 1717236090500
+   },
+   {
+    "index": 5,
+    "time": "2024-06-01T10:01:31Z",
+    "label": "circuit opened",
+    "lane": null,
+    "x": 1717236091000
+   },
+   {
+    "index": 6,
+    "time": "2024-06-01T10:02:00Z",
+    "label": "health check ok",
+    "lane": null,
+    "x": 1717236120000
+   },
+   {
+    "index": 7,
+    "time": "2024-06-01T10:05:00Z",
+    "label": "payment provider 503",
+    "lane": null,
+    "x": 1717236300000
+   },
+   {
+    "index": 8,
+    "time": "2024-06-01T10:05:15.250Z",
+    "label": "queue depth high",
+    "lane": null,
+    "x": 1717236315250
+   },
+   {
+    "index": 9,
+    "time": "2024-06-01T10:06:00Z",
+    "label": "incident acknowledged",
+    "lane": null,
+    "x": 1717236360000
+   }
+  ],
+  "labels": [
+   {
+    "event": 0,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1717235992800.0,
+    "box_hi": 1717236012766.058,
+    "offset_pt": 26.0,
+    "width_pt": 95.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 1,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1717235992946.203,
+    "box_hi": 1717236009521.797,
+    "offset_pt": 26.0,
+    "width_pt": 79.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 2,
+    "lane": 0,
+    "side": "above",
+    "level": 1,
+    "box_lo": 1717235995682.049,
+    "box_hi": 1717236014517.952,
+    "offset_pt": 53.8,
+    "width_pt": 90.0,
+    "height_pt": 19.8,
+    "fallback": true
+   },
+   {
+    "event": 3,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1717236050582.049,
+    "box_hi": 1717236069417.951,
+    "offset_pt": 26.0,
+    "width_pt": 90.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 4,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1717236080516.971,
+    "box_hi": 1717236100483.029,
+    "offset_pt": 26.0,
+    "width_pt": 95.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 5,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1717236082147.125,
+    "box_hi": 1717236099852.875,
+    "offset_pt": 26.0,
+    "width_pt": 84.6,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 6,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1717236108364.097,
+    "box_hi": 1717236127200.0,
+    "offset_pt": 26.0,
+    "width_pt": 90.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 7,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1717236296400.0,
+    "box_hi": 1717236319241.064,
+    "offset_pt": 26.0,
+    "width_pt": 117.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 8,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1717236305937.874,
+    "box_hi": 1717236324562.126,
+    "offset_pt": 26.0,
+    "width_pt": 95.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 9,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1717236339704.733,
+    "box_hi": 1717236363600.0,
+    "offset_pt": 26.0,
+    "width_pt": 122.4,
+    "height_pt": 19.8,
+    "fallback": false
+   }
+  ]
+ }
+}

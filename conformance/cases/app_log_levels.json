@@ -1,0 +1,392 @@
+{
+ "name": "app_log_levels",
+ "description": "Log levels in severity order, with a 10-minute break",
+ "measure": {
+  "kind": "fixed",
+  "char_width_pt": 5.4
+ },
+ "events": {
+  "version": 1,
+  "title": "Application log by level",
+  "events": [
+   {
+    "time": "2026-04-03T09:00:01.103Z",
+    "label": "Boot sequence started for deployment blue",
+    "lane": "INFO"
+   },
+   {
+    "time": "2026-04-03T09:00:03.410Z",
+    "label": "Cache primed with 128 configuration objects",
+    "lane": "INFO"
+   },
+   {
+    "time": "2026-04-03T09:00:05.822Z",
+    "label": "Inbound queue depth crossed soft limit",
+    "lane": "WARN"
+   },
+   {
+    "time": "2026-04-03T09:00:08.117Z",
+    "label": "Failed to publish invoice.created event",
+    "lane": "ERROR"
+   },
+   {
+    "time": "2026-04-03T09:00:14.992Z",
+    "label": "Replay worker drained backlog after retry",
+    "lane": "INFO"
+   },
+   {
+    "time": "2026-04-03T09:00:27.661Z",
+    "label": "Cache miss rate exceeded warmup budget",
+    "lane": "WARN"
+   },
+   {
+    "time": "2026-04-03T09:00:31.004Z",
+    "label": "Cache warmup completed",
+    "lane": "INFO"
+   },
+   {
+    "time": "2026-04-03T13:42:02.415Z",
+    "label": "Scheduled reporting window started",
+    "lane": "INFO"
+   },
+   {
+    "time": "2026-04-03T13:42:18.927Z",
+    "label": "Report generation slowed by warehouse contention",
+    "lane": "WARN"
+   },
+   {
+    "time": "2026-04-03T13:42:44.183Z",
+    "label": "Revenue summary export aborted by upstream timeout",
+    "lane": "FATAL"
+   },
+   {
+    "time": "2026-04-03T13:43:09.220Z",
+    "label": "Retry pipeline activated with reduced batch size",
+    "lane": "INFO"
+   },
+   {
+    "time": "2026-04-03T13:43:38.007Z",
+    "label": "Export completed after fallback path",
+    "lane": "INFO"
+   }
+  ]
+ },
+ "options": {
+  "align": "absolute",
+  "threshold_ms": 600000,
+  "width_pt": 1080,
+  "gutter_pt": 58,
+  "varying_height": false
+ },
+ "expected": {
+  "version": 1,
+  "title": "Application log by level",
+  "align": "absolute",
+  "units": {
+   "x": "ms",
+   "size": "pt"
+  },
+  "width_pt": 1080.0,
+  "gutter_pt": 58.0,
+  "height_pt": 402.6,
+  "threshold_ms": 600000.0,
+  "lanes": [
+   {
+    "name": "FATAL",
+    "top_pt": 0.0,
+    "baseline_pt": 51.8,
+    "above_pt": 51.8,
+    "below_pt": 32.0
+   },
+   {
+    "name": "ERROR",
+    "top_pt": 83.8,
+    "baseline_pt": 135.6,
+    "above_pt": 51.8,
+    "below_pt": 32.0
+   },
+   {
+    "name": "WARN",
+    "top_pt": 167.6,
+    "baseline_pt": 219.4,
+    "above_pt": 51.8,
+    "below_pt": 51.8
+   },
+   {
+    "name": "INFO",
+    "top_pt": 271.2,
+    "baseline_pt": 350.8,
+    "above_pt": 79.6,
+    "below_pt": 51.8
+   }
+  ],
+  "panels": [
+   {
+    "x_lo": 1775206799308.94,
+    "x_hi": 1775206832798.06,
+    "left_pt": 79.6,
+    "width_pt": 515.653,
+    "events": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   {
+    "x_lo": 1775223716679.48,
+    "x_hi": 1775223823742.52,
+    "left_pt": 645.653,
+    "width_pt": 412.747,
+    "events": [
+     7,
+     8,
+     9,
+     10,
+     11
+    ]
+   }
+  ],
+  "breaks": [
+   {
+    "after_panel": 0,
+    "gap_ms": 16891411.0
+   }
+  ],
+  "events": [
+   {
+    "index": 0,
+    "time": "2026-04-03T09:00:01.103Z",
+    "label": "Boot sequence started for deployment blue",
+    "lane": "INFO",
+    "x": 1775206801103
+   },
+   {
+    "index": 1,
+    "time": "2026-04-03T09:00:03.410Z",
+    "label": "Cache primed with 128 configuration objects",
+    "lane": "INFO",
+    "x": 1775206803410
+   },
+   {
+    "index": 2,
+    "time": "2026-04-03T09:00:05.822Z",
+    "label": "Inbound queue depth crossed soft limit",
+    "lane": "WARN",
+    "x": 1775206805822
+   },
+   {
+    "index": 3,
+    "time": "2026-04-03T09:00:08.117Z",
+    "label": "Failed to publish invoice.created event",
+    "lane": "ERROR",
+    "x": 1775206808117
+   },
+   {
+    "index": 4,
+    "time": "2026-04-03T09:00:14.992Z",
+    "label": "Replay worker drained backlog after retry",
+    "lane": "INFO",
+    "x": 1775206814992
+   },
+   {
+    "index": 5,
+    "time": "2026-04-03T09:00:27.661Z",
+    "label": "Cache miss rate exceeded warmup budget",
+    "lane": "WARN",
+    "x": 1775206827661
+   },
+   {
+    "index": 6,
+    "time": "2026-04-03T09:00:31.004Z",
+    "label": "Cache warmup completed",
+    "lane": "INFO",
+    "x": 1775206831004
+   },
+   {
+    "index": 7,
+    "time": "2026-04-03T13:42:02.415Z",
+    "label": "Scheduled reporting window started",
+    "lane": "INFO",
+    "x": 1775223722415
+   },
+   {
+    "index": 8,
+    "time": "2026-04-03T13:42:18.927Z",
+    "label": "Report generation slowed by warehouse contention",
+    "lane": "WARN",
+    "x": 1775223738927
+   },
+   {
+    "index": 9,
+    "time": "2026-04-03T13:42:44.183Z",
+    "label": "Revenue summary export aborted by upstream timeout",
+    "lane": "FATAL",
+    "x": 1775223764183
+   },
+   {
+    "index": 10,
+    "time": "2026-04-03T13:43:09.220Z",
+    "label": "Retry pipeline activated with reduced batch size",
+    "lane": "INFO",
+    "x": 1775223789220
+   },
+   {
+    "index": 11,
+    "time": "2026-04-03T13:43:38.007Z",
+    "label": "Export completed after fallback path",
+    "lane": "INFO",
+    "x": 1775223818007
+   }
+  ],
+  "labels": [
+   {
+    "event": 0,
+    "lane": 3,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1775206799308.94,
+    "box_hi": 1775206814272.27,
+    "offset_pt": 26.0,
+    "width_pt": 230.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 1,
+    "lane": 3,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1775206799308.94,
+    "box_hi": 1775206814973.676,
+    "offset_pt": 26.0,
+    "width_pt": 241.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 2,
+    "lane": 2,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1775206799308.94,
+    "box_hi": 1775206813220.161,
+    "offset_pt": 26.0,
+    "width_pt": 214.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 3,
+    "lane": 1,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1775206800986.038,
+    "box_hi": 1775206815247.962,
+    "offset_pt": 26.0,
+    "width_pt": 219.6,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 4,
+    "lane": 3,
+    "side": "above",
+    "level": 1,
+    "box_lo": 1775206807510.335,
+    "box_hi": 1775206822473.665,
+    "offset_pt": 53.8,
+    "width_pt": 230.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 5,
+    "lane": 2,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1775206818886.839,
+    "box_hi": 1775206832798.06,
+    "offset_pt": 26.0,
+    "width_pt": 214.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 6,
+    "lane": 3,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1775206824498.088,
+    "box_hi": 1775206832798.06,
+    "offset_pt": 26.0,
+    "width_pt": 127.8,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 7,
+    "lane": 3,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1775223716679.48,
+    "box_hi": 1775223766638.332,
+    "offset_pt": 26.0,
+    "width_pt": 192.6,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 8,
+    "lane": 2,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1775223716679.48,
+    "box_hi": 1775223786248.348,
+    "offset_pt": 26.0,
+    "width_pt": 268.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 9,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1775223727997.85,
+    "box_hi": 1775223800368.149,
+    "offset_pt": 26.0,
+    "width_pt": 279.0,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 10,
+    "lane": 3,
+    "side": "below",
+    "level": 0,
+    "box_lo": 1775223754173.652,
+    "box_hi": 1775223823742.52,
+    "offset_pt": 26.0,
+    "width_pt": 268.2,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 11,
+    "lane": 3,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1775223770982.238,
+    "box_hi": 1775223823742.52,
+    "offset_pt": 26.0,
+    "width_pt": 203.4,
+    "height_pt": 19.8,
+    "fallback": false
+   }
+  ]
+ }
+}

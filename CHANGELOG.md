@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Events JSON:** `timeline_from_json()` / `timeline_to_json()` and CLI `--input-format json` read and write a versioned events document (`{"version": 1, "events": [{"time", "label", "lane"}]}`). Times without an offset are UTC; precision is one millisecond.
+- **Layout JSON:** `layout_to_json()` / `to_layout_json()` and `--format layout-json` return the computed layout (panels, lanes, breaks, label boxes) in points and milliseconds, for renderers in other languages.
+- **Conformance cases:** `conformance/` documents the contract and holds nine input / expected-layout cases, generated with a font-free measure (`fixed_measure()`). `make conformance` regenerates them, and CI fails while they are stale.
+
 ## [1.0.0] - 2026-11-23
 
 First stable release. Function signatures are unchanged from 0.x; see "Changed" and the README's "Upgrading from 0.x" for defaults that moved.

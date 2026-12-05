@@ -1,0 +1,81 @@
+{
+ "name": "single_event",
+ "description": "One event: the panel spans an hour either side",
+ "measure": {
+  "kind": "fixed",
+  "char_width_pt": 5.4
+ },
+ "events": {
+  "version": 1,
+  "events": [
+   {
+    "time": "2024-02-29T12:00:00Z",
+    "label": "Only event"
+   }
+  ]
+ },
+ "options": {
+  "align": "absolute",
+  "threshold_ms": null,
+  "width_pt": 1080,
+  "gutter_pt": 0,
+  "varying_height": false
+ },
+ "expected": {
+  "version": 1,
+  "title": null,
+  "align": "absolute",
+  "units": {
+   "x": "ms",
+   "size": "pt"
+  },
+  "width_pt": 1080.0,
+  "gutter_pt": 0.0,
+  "height_pt": 83.8,
+  "threshold_ms": null,
+  "lanes": [
+   {
+    "name": null,
+    "top_pt": 0.0,
+    "baseline_pt": 51.8,
+    "above_pt": 51.8,
+    "below_pt": 32.0
+   }
+  ],
+  "panels": [
+   {
+    "x_lo": 1709204400000.0,
+    "x_hi": 1709211600000.0,
+    "left_pt": 21.6,
+    "width_pt": 1036.8,
+    "events": [
+     0
+    ]
+   }
+  ],
+  "breaks": [],
+  "events": [
+   {
+    "index": 0,
+    "time": "2024-02-29T12:00:00Z",
+    "label": "Only event",
+    "lane": null,
+    "x": 1709208000000
+   }
+  ],
+  "labels": [
+   {
+    "event": 0,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1709207781250.0,
+    "box_hi": 1709208218750.0,
+    "offset_pt": 26.0,
+    "width_pt": 63.0,
+    "height_pt": 19.8,
+    "fallback": false
+   }
+  ]
+ }
+}
