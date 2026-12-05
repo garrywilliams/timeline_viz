@@ -1,5 +1,5 @@
 {
-  "name": "timelineviz",
+  "name": "@garrywilliams/timelineviz",
   "version": "0.1.0",
   "description": "Collision-free event timelines and swimlanes for the browser: the timelineviz layout engine in TypeScript, plus a React component",
   "license": "MIT",

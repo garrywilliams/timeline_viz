@@ -1,5 +1,8 @@
 name: Release
 
+# One workflow, routed by the release's tag:
+#   vX.Y.Z     -> Python package to PyPI
+#   js-vX.Y.Z  -> JavaScript package (js/) to npm
 on:
   release:
     types:
@@ -20,6 +23,7 @@ env:
 jobs:
   build:
     name: Build release artifacts
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -79,3 +83,94 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release upload "${{ github.event.release.tag_name }}" dist/* --clobber
+
+  build-npm:
+    name: Build npm package
+    if: startsWith(github.event.release.tag_name, 'js-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: js
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+
+      - name: Check the tag matches js/package.json
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "js-v${version}" != "${TAG}" ]; then
+            echo "::error::Tag ${TAG} does not match js/package.json version ${version} (expected js-v${version})"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck, test (incl. conformance cases) and build
+        run: npm run check
+
+      - name: Pack
+        run: npm pack
+
+      - name: Upload package tarball
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: js/*.tgz
+
+  publish-npm:
+    name: Publish to npm
+    needs:
+      - build-npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@garrywilliams/timelineviz
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Download package tarball
+        uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+          path: pkg/
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing (OIDC, no token) needs npm 11.5.1 or newer.
+      - name: Update npm
+        run: npm install -g npm@11.13.0
+
+      - name: Publish to npm (trusted publishing, with provenance)
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          dist_tag=latest
+          case "${TAG}" in *-*-*) dist_tag=next ;; esac  # js-v0.2.0-beta.1 -> next
+          npm publish pkg/*.tgz --access public --tag "${dist_tag}"
+
+      - name: Attach tarball to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "${{ github.event.release.tag_name }}" pkg/*.tgz --clobber
