@@ -31,6 +31,14 @@ timelineviz examples/promtest_label_minimal.yml --promtest --output-dir images -
 timelineviz examples/promtest_label_minimal.yml --promtest --figsize 16,9 --dpi 300
 ```
 
+### On pull requests
+
+[`promtest-action/`](promtest-action/README.md) is a GitHub Action that draws the promtool tests a pull request changes and posts them in one comment, updated on every push. For modified files, the diagram from before the change is folded underneath. Images are stored on an orphan branch (`timelineviz-diagrams`), and pull requests from forks get them as a run artifact instead. To produce the same report locally:
+
+```bash
+python -m timelineviz.promtest_report --base origin/main --head HEAD --out diagrams
+```
+
 ### Breaks
 
 By default, gaps longer than **ten evaluation intervals** with no value change and no check fold into a break. `--promtest-break-gap MINUTES` (`break_gap_minutes=`) sets the threshold, and `inf` keeps one continuous axis:

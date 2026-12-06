@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - **Layout anchors:** `compute_layout(anchors=...)`, `layout_to_json(anchors_ms=...)` and, in JavaScript, `computeLayout({anchorsMs})` keep unlabelled positions visible: they take part in breaks and panel ranges, and a panel may hold only anchors. New conformance case `anchors_unlabelled`; the other cases are unchanged.
+- **`promtest-action`**, a GitHub Action that draws the promtool tests a pull request changes and posts them in one sticky comment, with the previous version folded underneath. Images go to an orphan `timelineviz-diagrams` branch, and pull requests from forks get them as an artifact. This repository runs it on changes to the example tests.
+- `python -m timelineviz.promtest_report`: the report behind the action, for any two git revisions (`--base`, `--head`, `--paths`, `--format`, `--url-template`).
 - `timelineviz.promtest_timeline.promtest_checks()` / `promtest_anchors()`: the check events and anchors behind the promtest diagram, for other renderers.
 
 ### npm package

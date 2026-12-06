@@ -360,6 +360,8 @@ Prometheus test files define metric series as values over discrete time steps (e
 4. Shows **expected samples as diamonds** on the series they describe, and alerts as expected to fire (red) or not (grey)
 5. **Folds quiet stretches into labelled breaks** (`+43m`) on a relative time axis, never hiding a value change
 
+**On pull requests:** the [`promtest-action`](https://github.com/garrywilliams/timeline_viz/tree/main/promtest-action) GitHub Action draws the promtool tests a pull request changes and posts them in one comment that updates on every push, with the previous version folded underneath. Locally, `python -m timelineviz.promtest_report --base origin/main --out diagrams` writes the same report.
+
 `--promtest-break-gap` / `break_gap_minutes` sets the break threshold (default: ten intervals; `inf` turns breaks off). `--promtest-style classic` keeps the original chart for now. See [PROMTEST.md](https://github.com/garrywilliams/timeline_viz/blob/main/PROMTEST.md).
 
 ## From chart output to executive summaries
