@@ -19,3 +19,6 @@ tests:
         eval_time: 5m
       - expr: demo_metric > 0.5
         eval_time: 52m
+        exp_samples:
+          - labels: 'demo_metric'
+            value: 1

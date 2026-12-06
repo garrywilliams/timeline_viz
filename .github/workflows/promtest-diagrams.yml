@@ -1,0 +1,32 @@
+name: Promtest diagrams
+
+# Draws the example promtool tests a pull request changes and comments with the
+# diagrams, using this repository's own action (promtest-action/).
+on:
+  pull_request:
+    paths:
+      - "examples/promtest_*.yml"
+
+concurrency:
+  group: promtest-diagrams-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # push images to the timelineviz-diagrams branch
+  pull-requests: write # post and update the comment
+
+jobs:
+  diagrams:
+    name: Draw changed promtool tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Draw and comment
+        uses: ./promtest-action
+        with:
+          paths: examples/promtest_*.yml

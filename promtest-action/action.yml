@@ -1,0 +1,128 @@
+name: Promtest diagrams
+description: >-
+  Draw the promtool unit tests a pull request changes, and post them in one
+  comment that updates on every push.
+author: Garry Williams
+branding:
+  icon: activity
+  color: blue
+
+inputs:
+  paths:
+    description: >-
+      Newline-separated globs (repository paths) to narrow which YAML files are
+      considered. Default: every changed YAML file that is a promtool test.
+    default: ""
+  format:
+    description: Image format, png or svg.
+    default: png
+  images-branch:
+    description: >-
+      Branch that stores the images (created as an orphan branch on first use).
+      Images live under pr-<number>/<commit>/.
+    default: timelineviz-diagrams
+  comment:
+    description: Post or update a pull request comment (true/false).
+    default: "true"
+  token:
+    description: >-
+      Token for pushing images and commenting. Needs contents: write and
+      pull-requests: write.
+    default: ${{ github.token }}
+  python-version:
+    description: Python used to run timelineviz.
+    default: "3.12"
+
+outputs:
+  files:
+    description: Number of promtool test files drawn.
+    value: ${{ steps.render.outputs.files }}
+  report:
+    description: Path to the Markdown report.
+    value: ${{ steps.render.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the event
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+      run: |
+        if [ -z "${{ github.event.pull_request.number }}" ]; then
+          echo "::error::promtest-action runs on pull_request events (got $EVENT)."
+          exit 1
+        fi
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v7
+
+    - name: Install timelineviz from this action's revision
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        PYTHON_VERSION: ${{ inputs.python-version }}
+      run: |
+        uv venv --quiet --python "$PYTHON_VERSION" "$RUNNER_TEMP/tlv-venv"
+        uv pip install --quiet --python "$RUNNER_TEMP/tlv-venv/bin/python" "$ACTION_PATH/.."
+        "$RUNNER_TEMP/tlv-venv/bin/python" -c "import timelineviz; print('timelineviz', timelineviz.__version__)"
+
+    - name: Render changed promtool tests
+      id: render
+      shell: bash
+      env:
+        MPLBACKEND: Agg
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        PATHS: ${{ inputs.paths }}
+        FORMAT: ${{ inputs.format }}
+        BRANCH: ${{ inputs.images-branch }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        # Both commits must be present: fetch them if the checkout was shallow.
+        for sha in "$BASE_SHA" "$HEAD_SHA"; do
+          git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch --quiet --no-tags origin "$sha"
+        done
+        git merge-base "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 || git fetch --quiet --no-tags --unshallow origin || true
+        short="${HEAD_SHA:0:12}"
+        dir="pr-$PR_NUMBER/$short"
+        out="$RUNNER_TEMP/tlv-diagrams/$dir"
+        version=$("$RUNNER_TEMP/tlv-venv/bin/python" -c "import timelineviz; print(timelineviz.__version__)")
+        "$RUNNER_TEMP/tlv-venv/bin/python" -m timelineviz.promtest_report \
+          --base "$BASE_SHA" --head "$HEAD_SHA" --out "$out" --paths "$PATHS" --format "$FORMAT" \
+          --url-template "https://github.com/$REPO/blob/$BRANCH/$dir/{name}?raw=true" \
+          --footer "Drawn by <a href=\"https://github.com/garrywilliams/timeline_viz\">timelineviz</a> $version for ${short:0:7} · <a href=\"$RUN_URL\">run</a>"
+        files=$(grep -c '^### ' "$out/report.md" || true)
+        {
+          echo "files=$files"
+          echo "report=$out/report.md"
+          echo "dir=$dir"
+          echo "out=$out"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Publish images and comment
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TOKEN: ${{ inputs.token }}
+        REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        BRANCH: ${{ inputs.images-branch }}
+        COMMENT: ${{ inputs.comment }}
+        FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        OUT: ${{ steps.render.outputs.out }}
+        DIR: ${{ steps.render.outputs.dir }}
+        FILES: ${{ steps.render.outputs.files }}
+        REPORT: ${{ steps.render.outputs.report }}
+        SERVER_URL: ${{ github.server_url }}
+      run: bash "${{ github.action_path }}/publish.sh"
+
+    - name: Upload images (pull requests from forks)
+      if: github.event.pull_request.head.repo.full_name != github.repository && steps.render.outputs.files != '0'
+      uses: actions/upload-artifact@v7
+      with:
+        name: promtest-diagrams-pr-${{ github.event.pull_request.number }}
+        path: ${{ steps.render.outputs.out }}

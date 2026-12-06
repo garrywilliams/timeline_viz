@@ -60,8 +60,9 @@ core-metadata-version = "2.4"
 
 [tool.hatch.build.targets.sdist]
 core-metadata-version = "2.4"
-# README images load from raw.githubusercontent.com, and js/ is the separate npm package.
-exclude = ["/images", "/js"]
+# README images load from raw.githubusercontent.com, js/ is the separate npm package,
+# and promtest-action/ is a GitHub Action that installs from the repository.
+exclude = ["/images", "/js", "/promtest-action"]
 
 [tool.pytest.ini_options]
 testpaths = ["src/timelineviz/tests"]
