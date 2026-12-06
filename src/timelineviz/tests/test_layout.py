@@ -267,3 +267,11 @@ def test_compute_layout_anchors_only():
     layout = compute_layout([], [], threshold_days=1.0, measure=len, anchors=[0.0, 0.5])
     assert len(layout.panels) == 1 and layout.panels[0].indices == []
     assert layout.labels == []
+
+
+def test_find_clusters_ignores_rounding_at_the_threshold():
+    from timelineviz.layout import find_clusters
+
+    # 0.1 + 0.2 is 0.30000000000000004: equal to the threshold up to rounding.
+    assert len(find_clusters([0.0, 0.1 + 0.2], 0.3)[0]) == 1
+    assert len(find_clusters([0.0, 0.3001], 0.3)[0]) == 2

@@ -200,6 +200,21 @@ def case_inputs() -> list[dict]:
             "options": opts(width_pt=720, gutter_pt=50, threshold_ms=600_000, anchors_ms=anchors),
         },
         {
+            "name": "gap_equals_threshold",
+            "description": "A gap exactly equal to the threshold (6m to 16m, 10m; in days it rounds just past) "
+            "never splits; a longer one does",
+            "events": {
+                "version": 1,
+                "title": None,
+                "events": [
+                    {"time": "1970-01-01T00:06:00Z", "label": "a", "lane": None},
+                    {"time": "1970-01-01T00:16:00Z", "label": "b", "lane": None},
+                    {"time": "1970-01-01T00:26:01Z", "label": "c", "lane": None},
+                ],
+            },
+            "options": opts(width_pt=720, threshold_ms=600_000),
+        },
+        {
             "name": "anchors_only",
             "description": "No events, only anchors (a test with series but no checks): panels, no lanes",
             "events": {"version": 1, "title": None, "events": []},

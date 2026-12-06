@@ -13,6 +13,7 @@ Time model:
   All times are relative offsets from 0 (or a start_timestamp).
 """
 
+import math
 import os
 import re
 from collections import defaultdict
@@ -25,6 +26,7 @@ import numpy as np
 import yaml
 from matplotlib.ticker import FuncFormatter
 
+from timelineviz.layout import GAP_TOLERANCE
 from timelineviz.utils import show_or_close
 
 # ---------------------------------------------------------------------------
@@ -57,11 +59,13 @@ def parse_duration(s):
 # Series-value expanding notation
 # ---------------------------------------------------------------------------
 
+# A number as promtool reads it: decimal or scientific, or NaN / Inf (any case).
+_NUMBER = r"[-+]?(?:(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?|[iI][nN][fF]|[nN][aA][nN])"
 _EXPAND_RE = re.compile(
     r"^"
-    r"(?P<value>[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)"  # numeric value
+    rf"(?P<value>{_NUMBER})"  # numeric value
     r"(?:"
-    r"  (?P<op>[+-])(?P<step>[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)"  # +/-step
+    rf"  (?P<op>[+-])(?P<step>{_NUMBER})"  # +/-step
     r")?"
     r"(?:x(?P<repeat>\d+))?"  # xN repeat
     r"$",
@@ -81,6 +85,7 @@ def expand_values(notation):
       * ``_``                   → missing sample (None)
       * ``_xN``                 → N missing samples
       * ``stale``               → stale marker (string ``'stale'``)
+      * ``NaN``, ``Inf``, ``-Inf`` (any case) → those floats, also in the forms above
 
     Returns list[float | None | str].
     """
@@ -117,7 +122,9 @@ def expand_values(notation):
                 result.append(value)
             else:
                 sign = 1.0 if op == "+" else -1.0
-                for i in range(repeat + 1):
+                # The first sample is the start value itself (``Inf * 0`` would be NaN).
+                result.append(value)
+                for i in range(1, repeat + 1):
                     result.append(value + sign * step * i)
             continue
 
@@ -339,7 +346,7 @@ def find_gap_clusters(sorted_anchors: np.ndarray, gap_threshold: float) -> List[
     clusters = []
     start = 0
     for i in range(a.size - 1):
-        if a[i + 1] - a[i] > gap_threshold:
+        if a[i + 1] - a[i] > gap_threshold * (1 + GAP_TOLERANCE):
             clusters.append(a[start : i + 1])
             start = i + 1
     clusters.append(a[start:])
@@ -956,8 +963,8 @@ def _draw_promtest_time_column(
         gap_xs = []
         for vi, val in enumerate(series.values):
             t = _td_to_minutes(series.interval * vi)
-            if val is None:
-                gap_xs.append(t)
+            if val is None or (isinstance(val, float) and not math.isfinite(val)):
+                gap_xs.append(t)  # missing, NaN and ±Inf: nothing to plot
             elif val == "stale":
                 stale_xs.append(t)
             else:

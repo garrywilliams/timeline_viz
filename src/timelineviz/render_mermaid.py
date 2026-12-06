@@ -18,7 +18,7 @@ import re
 
 import matplotlib.dates as mdates
 
-from timelineviz.layout import format_gap, format_offset
+from timelineviz.layout import GAP_TOLERANCE, format_gap, format_offset
 from timelineviz.model import Timeline, default_lane_order
 
 MERMAID_STYLES = ("sequence", "gantt")
@@ -130,7 +130,11 @@ def _sequence(timeline, order, heading, align, threshold_days):
     prev = None
     for x, i in keyed:
         e = timeline.events[i]
-        if prev is not None and threshold_days is not None and x - prev > threshold_days:
+        if (
+            prev is not None
+            and threshold_days is not None
+            and x - prev > threshold_days * (1 + GAP_TOLERANCE)
+        ):
             gap = format_offset(x - prev) if align == "start" else format_gap(x - prev)
             lines.append(f"    Note over {span}: +{gap} later")
         when = f"+{format_offset(x)}" if align == "start" else _time_text(timeline.times, e.time)

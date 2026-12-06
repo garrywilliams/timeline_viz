@@ -17,7 +17,7 @@ export interface PromtestPoint {
   /** A finite value, or null for a missing, stale, NaN or ±Inf sample. */
   v: number | null;
   stale?: boolean;
-  /** `"NaN"`, `"+inf"` or `"-inf"` for a sample JSON can't hold. */
+  /** `"NaN"`, `"+Inf"` or `"-Inf"` for a sample JSON can't hold. */
   note?: string;
 }
 

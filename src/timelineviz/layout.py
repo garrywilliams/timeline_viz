@@ -58,6 +58,9 @@ MAX_TICK_SPACING_IN = 1.1
 ABOVE, BELOW = 1, -1
 
 
+GAP_TOLERANCE = 1e-9  # relative; see find_clusters
+
+
 def find_clusters(dates_num, threshold_days=30):
     """
     Split sorted dates into clusters wherever the gap exceeds ``threshold_days``.
@@ -67,7 +70,8 @@ def find_clusters(dates_num, threshold_days=30):
     dates_num : array-like
         Sorted dates in matplotlib date-number format (days).
     threshold_days : float
-        A gap larger than this starts a new cluster.
+        A gap larger than this starts a new cluster (beyond a relative
+        tolerance of :data:`GAP_TOLERANCE`, so float rounding never decides).
 
     Returns
     -------
@@ -82,7 +86,9 @@ def find_clusters(dates_num, threshold_days=30):
     if len(dates_num) == 1:
         return [dates_num], [[0]]
 
-    break_indices = np.where(np.diff(dates_num) > threshold_days)[0]
+    # A gap must exceed the threshold by more than rounding error: one that
+    # equals it (e.g. 13m to 23m with a 10m threshold) never splits.
+    break_indices = np.where(np.diff(dates_num) > threshold_days * (1 + GAP_TOLERANCE))[0]
     clusters, cluster_indices = [], []
     start = 0
     for idx in break_indices:

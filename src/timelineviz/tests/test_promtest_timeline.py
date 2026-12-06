@@ -13,8 +13,10 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from timelineviz.promtest import parse_promtest_file, parse_promtest_string, plot_promtest
 from timelineviz.promtest_timeline import (
     EXPR_LANE,
+    plot_promtest_timeline,
     promtest_anchors,
     promtest_checks,
+    promtest_model,
 )
 
 EXAMPLES = Path(__file__).resolve().parents[3] / "examples"
@@ -160,3 +162,61 @@ def test_options_are_validated(group):
         plot_promtest([group], show_plot=False, break_gap_minutes=0)
     with pytest.raises(ValueError, match="style"):
         plot_promtest([group], show_plot=False, style="fancy")
+
+
+def test_nan_and_inf_samples():
+    import math
+
+    from timelineviz.promtest import expand_values
+
+    vals = expand_values("NaN Inf -inf +Inf Infx1 1+Infx1 nanx1 2")
+    assert math.isnan(vals[0]) and vals[1:4] == [math.inf, -math.inf, math.inf]
+    assert vals[4:8] == [math.inf, math.inf, 1.0, math.inf]
+    assert all(math.isnan(v) for v in vals[8:10]) and vals[10] == 2.0
+
+    groups = parse_promtest_string(
+        "tests:\n  - name: odd\n    interval: 1m\n    input_series:\n"
+        "      - series: s\n        values: '1 2 NaNx3 Inf -Inf 3'\n"
+    )
+    anchors = promtest_anchors(groups[0], [])
+    # A run of NaNs is one change in and one out, not a change per sample.
+    assert [round(a * 1440) for a in anchors] == [0, 1, 2, 5, 6, 7, 8]
+    fig, _ = plot_promtest_timeline(groups, show_plot=False)[0]
+    texts = [t.get_text() for ax in fig.axes for t in ax.texts]
+    assert texts.count("NaN") == 1 and "+Inf" in texts and "-Inf" in texts
+    plt.close(fig)
+    classic = plot_promtest(groups, show_plot=False, style="classic")  # must not crash
+    plt.close(classic[0][0])
+
+
+def test_gap_equal_to_the_threshold_does_not_fold():
+    # 13m to 23m with a 10m threshold: the PNG and the HTML model agree on no break.
+    groups = parse_promtest_file(EXAMPLES / "promtest_alert_panel_demo.yml")
+    fig, _ = plot_promtest_timeline(groups, show_plot=False)[0]
+    assert not any(t.get_text().startswith("+") for t in fig.texts)
+    plt.close(fig)
+    model = promtest_model(groups[0])
+    from timelineviz.contract import fixed_measure
+    from timelineviz.layout import compute_layout
+
+    layout = compute_layout(
+        [c["t_ms"] / 86_400_000 for c in model["checks"]],
+        [c["label"] for c in model["checks"]],
+        threshold_days=model["threshold_ms"] / 86_400_000,
+        anchors=[a / 86_400_000 for a in model["anchors_ms"]],
+        measure=fixed_measure(),
+    )
+    assert len(layout.panels) == 1
+
+
+def test_expected_nan_is_labelled_not_plotted():
+    from timelineviz.promtest_html import promtest_html
+
+    groups = parse_promtest_string(
+        "tests:\n  - interval: 1m\n    input_series:\n      - series: r\n        values: '1 NaN'\n"
+        "    promql_expr_test:\n      - expr: r\n        eval_time: 1m\n"
+        "        exp_samples: [{labels: r, value: NaN}]\n"
+    )
+    (check,) = promtest_checks(groups[0])
+    assert check.label.endswith("→ NaN") and check.expected == []
+    assert "→ NaN" in promtest_html(groups)  # valid JSON despite the NaN

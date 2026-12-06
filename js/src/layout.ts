@@ -88,11 +88,15 @@ export function labelBoxSize(text: string, measure: Measure): [number, number] {
 }
 
 /** Split sorted day positions wherever the gap exceeds `thresholdDays`. Returns index lists. */
+/** Relative tolerance on the break threshold, so float rounding never decides a split. */
+export const GAP_TOLERANCE = 1e-9;
+
 export function findClusters(sortedDays: number[], thresholdDays: number): number[][] {
   if (!sortedDays.length) return [];
   const out: number[][] = [[0]];
+  const limit = thresholdDays * (1 + GAP_TOLERANCE);
   for (let k = 1; k < sortedDays.length; k++) {
-    if (sortedDays[k] - sortedDays[k - 1] > thresholdDays) out.push([]);
+    if (sortedDays[k] - sortedDays[k - 1] > limit) out.push([]);
     out[out.length - 1].push(k);
   }
   return out;

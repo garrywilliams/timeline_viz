@@ -297,10 +297,20 @@ export function PromtestTimeline(props: PromtestTimelineProps) {
                               </text>
                             ) : null}
                           </g>
-                        ) : (pt.stale || pt.note) && inPanel(pt.t_ms) ? (
+                        ) : pt.stale && inPanel(pt.t_ms) ? (
                           <text key={j} x={x(pt.t_ms)} y={top + h - 3} fontSize={8} textAnchor="middle" fill={css("muted", "#6b6a66")}>
-                            {pt.stale ? "×" : pt.note}
+                            ×
                           </text>
+                        ) : pt.note && inPanel(pt.t_ms) ? (
+                          // NaN / ±Inf: a tick at each sample, a label at the start of each run.
+                          <g key={j}>
+                            <line x1={x(pt.t_ms)} x2={x(pt.t_ms)} y1={top + h - 8} y2={top + h - 2} stroke={css("muted", "#6b6a66")} strokeWidth={1.1} />
+                            {j === 0 || s.points[j - 1].note !== pt.note || !inPanel(s.points[j - 1].t_ms) ? (
+                              <text x={x(pt.t_ms) + 2} y={top + h - 10} fontSize={7.5} fill={css("muted", "#6b6a66")} fontFamily="ui-monospace, Menlo, monospace">
+                                {pt.note}
+                              </text>
+                            ) : null}
+                          </g>
                         ) : null,
                       )}
                       {expected.map((e, j) =>
