@@ -1760,3 +1760,50 @@ def test_main_facts_brief_template(tmp_path, capsys):
 def test_parse_args_facts_errors(argv):
     with pytest.raises(SystemExit):
         parse_args(argv)
+
+
+def test_main_promtest_with_promtool(tmp_path, monkeypatch, capsys):
+    import timelineviz.cli as cli
+    import timelineviz.promtest_promtool as pp
+
+    seen = {}
+    real = cli.plot_promtest
+
+    def spy(groups, **kw):
+        seen.update(kw)
+        return real(groups, **kw)
+
+    monkeypatch.setattr(cli, "plot_promtest", spy)
+    monkeypatch.setattr(pp, "run_promtool", lambda binary, path: pp.FileResult(error="boom"))
+    yml = tmp_path / "t.yml"
+    yml.write_text(
+        "tests:\n  - interval: 1m\n    input_series:\n      - series: s\n        values: '1 2 3'\n"
+    )
+    argv = [str(yml), "--promtest", "--promtool", "promtool", "-o", str(tmp_path), "--no-show"]
+    assert main(argv) == 0
+    assert seen["promtool_result"].error == "boom"
+    assert "Warning: boom" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "extra, message",
+    [
+        (["--promtool", "p"], "--promtool requires --promtest"),
+        (
+            ["--promtest", "--promtool", "p", "--promtest-style", "classic"],
+            "needs --promtest-style",
+        ),
+    ],
+)
+def test_main_promtool_argument_errors(tmp_path, capsys, extra, message):
+    yml = tmp_path / "t.yml"
+    yml.write_text("tests: []\n")
+    with pytest.raises(SystemExit):
+        main([str(yml), "--no-show", *extra])
+    assert message in capsys.readouterr().err
+
+
+def test_main_promtool_needs_a_file(capsys):
+    with pytest.raises(SystemExit):
+        main(["-", "--promtest", "--promtool", "p", "--no-show"])
+    assert "not stdin" in capsys.readouterr().err

@@ -1231,6 +1231,7 @@ def plot_promtest(
     label_layout="readable",
     max_ticks: int = 12,
     style="timeline",
+    promtool_result=None,
 ):
     """Visualise parsed promtool test groups.
 
@@ -1269,6 +1270,10 @@ def plot_promtest(
         :mod:`timelineviz.promtest_timeline`; ``label_layout``, ``max_ticks``
         and ``color_scheme`` do not apply). ``'classic'``: the original
         renderer, kept for one release.
+    promtool_result : FileResult, optional
+        Timeline style only. From
+        :func:`timelineviz.promtest_promtool.run_promtool` on the same file:
+        marks each check passed or failed.
 
     Returns
     -------
@@ -1289,7 +1294,10 @@ def plot_promtest(
             dpi=dpi,
             title=title,
             break_gap_minutes=break_gap_minutes,
+            promtool_result=promtool_result,
         )
+    if promtool_result is not None:
+        raise ValueError("promtool_result needs style='timeline'")
     if break_gap_minutes is not None and break_gap_minutes <= 0:
         raise ValueError("break_gap_minutes must be positive when set")
     _promtest_label_layout_validate(label_layout)

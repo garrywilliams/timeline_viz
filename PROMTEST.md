@@ -37,7 +37,26 @@ timelineviz examples/promtest_label_minimal.yml --promtest --figsize 16,9 --dpi 
 
 ```bash
 python -m timelineviz.promtest_report --base origin/main --head HEAD --out diagrams
+# with pass/fail from promtool (tests a checkout of --head):
+python -m timelineviz.promtest_report --base origin/main --out diagrams --promtool promtool
 ```
+
+### Pass or fail (`--promtool`)
+
+timelineviz doesn't evaluate PromQL, but promtool does. Give `--promtool` the path to a `promtool` binary, and timelineviz runs `promtool test rules --junit` on the file and marks every check:
+
+```bash
+timelineviz examples/promtool/rules_test.yml --promtest --promtool promtool --no-show -o images
+```
+
+![A failing promtool test group: three checks marked failed with what promtool got, one marked passed](images/promtest_promtool.png)
+
+- **✓ green box:** promtool agrees with the check.
+- **✗ red box:** the check failed. The box adds what promtool got instead: `got nothing`, `got 5`, `got no alerts`, `got firing ×2`.
+- **The title** gives the totals for the group: `promtool: 1 passed, 3 failed`.
+- **The point** keeps the expectation: filled for an alert expected to fire, hollow for none. Red is kept for failures, so firing alerts are no longer red.
+
+If promtool can't test a group (a rule file that doesn't parse, say), the title shows its error and the checks stay unmarked. In Python, pass `promtool_result=run_promtool(path_to_promtool, test_file)` (from `timelineviz.promtest_promtool`) to `plot_promtest`. The action does this when you set `promtool-version`.
 
 ### Breaks
 
@@ -349,6 +368,6 @@ Classic style only. Override any of these keys via the `color_scheme` parameter:
 
 - **No PromQL evaluation** — the chart shows raw input series and where checks happen, but does not compute derived expressions like `rate()` or `avg()`.
 - **Alert state transitions are not computed** — we show whether `exp_alerts` is populated (expected to fire) or empty at each `eval_time`, but we don't simulate the `for` duration logic.
-- **Pass or fail is not shown** — the chart shows what each test expects, not whether promtool agrees; run `promtool test rules` for that.
+- **Pass or fail needs promtool** — on its own, the chart shows what each test expects. With `--promtool` it also shows whether promtool agrees (see [Pass or fail](#pass-or-fail---promtool)).
 - **Native histogram notation** is not yet supported — histogram-valued series will raise a parse error.
 - **One figure per test group** — if your YAML has several `tests:` entries, each gets a separate figure.

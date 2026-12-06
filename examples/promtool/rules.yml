@@ -1,0 +1,10 @@
+groups:
+  - name: example
+    rules:
+      - record: job:errors:rate1m
+        expr: rate(errors_total[1m])
+      - alert: HighErrors
+        expr: errors > 3
+        for: 2m
+        labels:
+          severity: page
