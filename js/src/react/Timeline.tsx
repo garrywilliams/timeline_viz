@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { defaultLaneOrder, parseEvents, type Align, type EventsDocument, type LayoutEvent, type TimelineEvent } from "../contract";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { defaultLaneOrder, parseEvents, type Align, type EventsDocument, type LayoutEvent, type PanelBox, type TimelineEvent } from "../contract";
 import { laneColors as defaultLaneColors } from "../colors";
 import { formatDuration, formatGap, formatTime, panelTicks } from "../format";
-import { LABEL_FONTSIZE, computeLayout } from "../layout";
+import { LABEL_FONTSIZE, MARGIN_X_IN, computeLayout } from "../layout";
 import { canvasMeasure, type Measure } from "../measure";
 
 const TOP = 8; // pt above the first lane
 const AXIS = 40; // pt below the last lane: ticks and break labels
 const NAME_FONTSIZE = 10; // pt
 const POINT_R = 4; // pt
+const MIN_DRAG_PX = 8; // a shorter drag is a click, not a zoom
+
+/** A visible x range `[lo, hi]` in the layout's units (see `TimelineProps.range`). */
+export type TimeRange = readonly [number, number];
 
 export interface TooltipInfo {
   /** Time since the event's lane started, in ms. */
@@ -47,6 +51,22 @@ export interface TimelineProps {
   style?: CSSProperties;
   /** Override text measurement (tests, custom fonts). Must return points at a 9pt font. */
   measure?: Measure;
+  /**
+   * Drag across the chart to zoom into that span; double-click the chart or
+   * press the reset button to zoom out. Default `false`.
+   */
+  zoomable?: boolean;
+  /**
+   * The visible x range, for a controlled zoom: epoch ms with
+   * `align="absolute"`, ms since each lane's start with `align="start"`.
+   * `null` shows everything. Pair with `onRangeChange`. Works without
+   * `zoomable` too, e.g. to zoom from your own controls.
+   */
+  range?: TimeRange | null;
+  /** The initial range for an uncontrolled zoom. Default: everything. */
+  defaultRange?: TimeRange | null;
+  /** Called with the new range after a drag, or `null` on reset. */
+  onRangeChange?: (range: TimeRange | null) => void;
 }
 
 const css = (name: string, fallback: string) => `var(--tlv-${name}, ${fallback})`;
@@ -68,6 +88,23 @@ export function Timeline(props: TimelineProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null);
   const [hover, setHover] = useState<{ index: number; x: number; y: number } | null>(null);
+  const [ownRange, setOwnRange] = useState<TimeRange | null>(props.defaultRange ?? null);
+  const [drag, setDrag] = useState<{ panel: number; from: number; to: number } | null>(null);
+  const controlled = props.range !== undefined;
+  const range = controlled ? (props.range ?? null) : ownRange;
+  const zoomable = props.zoomable ?? false;
+
+  // x means something else under the other alignment: an uncontrolled zoom resets.
+  const lastAlign = useRef(align);
+  useEffect(() => {
+    if (lastAlign.current !== align && !controlled) setOwnRange(null);
+    lastAlign.current = align;
+  }, [align, controlled]);
+
+  const changeRange = (next: TimeRange | null) => {
+    if (!controlled) setOwnRange(next);
+    props.onRangeChange?.(next);
+  };
 
   useEffect(() => {
     if (props.width != null || !wrapRef.current || typeof ResizeObserver === "undefined") return;
@@ -105,8 +142,9 @@ export function Timeline(props: TimelineProps) {
       varyingHeight: props.varyingHeight,
       laneOrder: order,
       measure,
+      xRange: range,
     });
-  }, [events, parsed, widthPx, scale, align, thresholdMs, order, multi, measure, props.varyingHeight]);
+  }, [events, parsed, widthPx, scale, align, thresholdMs, order, multi, measure, props.varyingHeight, range]);
 
   const colors = useMemo(() => {
     const base = defaultLaneColors(order);
@@ -139,6 +177,37 @@ export function Timeline(props: TimelineProps) {
   const hovered = hover ? layout.events[hover.index] : null;
 
   const activate = (e: LayoutEvent) => props.onEventClick?.(e);
+  const panelsInView = layout.panels;
+  const toPt = (e: { clientX: number }, svg: SVGSVGElement) => (e.clientX - svg.getBoundingClientRect().left) / scale;
+  // Drags start on the chart background, never on an event.
+  const onEvent = (e: ReactPointerEvent) => (e.target as Element).closest?.("[data-tlv-event]") != null;
+  const zoomHandlers = zoomable
+    ? {
+        onPointerDown: (e: ReactPointerEvent<SVGSVGElement>) => {
+          if (e.button !== 0 || onEvent(e)) return;
+          const pt = toPt(e, e.currentTarget);
+          const panel = panelAt(panelsInView, pt, MARGIN_X_IN * 72);
+          if (panel < 0) return;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          setHover(null);
+          setDrag({ panel, from: pt, to: pt });
+        },
+        onPointerMove: (e: ReactPointerEvent<SVGSVGElement>) => {
+          if (drag) setDrag({ ...drag, to: toPt(e, e.currentTarget) });
+        },
+        onPointerUp: (e: ReactPointerEvent<SVGSVGElement>) => {
+          if (!drag) return;
+          const next = rangeFromDrag(panelsInView[drag.panel], drag.from, toPt(e, e.currentTarget), MIN_DRAG_PX / scale);
+          setDrag(null);
+          if (next) changeRange(next);
+        },
+        onPointerCancel: () => setDrag(null),
+        onDoubleClick: (e: ReactMouseEvent<SVGSVGElement>) => {
+          if (range && !(e.target as Element).closest?.("[data-tlv-event]")) changeRange(null);
+        },
+      }
+    : {};
+  const selection = drag ? clampToPanel(panelsInView[drag.panel], drag.from, drag.to) : null;
 
   return (
     <div ref={wrapRef} className={props.className} style={wrapStyle}>
@@ -148,7 +217,13 @@ export function Timeline(props: TimelineProps) {
         width={widthPx as number}
         height={totalPt * scale}
         viewBox={`0 0 ${layout.width_pt} ${totalPt}`}
-        style={{ display: "block", fontFamily, overflow: "visible" }}
+        style={{
+          display: "block",
+          fontFamily,
+          overflow: "visible",
+          ...(zoomable ? { touchAction: "pan-y", userSelect: "none", WebkitUserSelect: "none", cursor: drag ? "col-resize" : "crosshair" } : {}),
+        }}
+        {...zoomHandlers}
       >
         {layout.lanes.map((lane, k) =>
           k % 2 ? (
@@ -234,6 +309,7 @@ export function Timeline(props: TimelineProps) {
           return (
             <g
               key={`ev${label.event}`}
+              data-tlv-event={label.event}
               tabIndex={0}
               role="button"
               aria-label={`${ev.label}, ${formatTime(Date.parse(ev.time), timeZone)}${multi ? `, ${ev.lane}` : ""}`}
@@ -272,7 +348,47 @@ export function Timeline(props: TimelineProps) {
             </g>
           );
         })}
+        {range && !layout.labels.length ? (
+          <text x={layout.panels[0].left_pt + layout.panels[0].width_pt / 2} y={TOP + layout.height_pt / 2 + 3} fontSize={10} textAnchor="middle" fill={css("muted", "#6b6a66")}>
+            No events in this range
+          </text>
+        ) : null}
+        {selection ? (
+          <rect
+            aria-hidden="true"
+            x={selection[0]}
+            y={TOP}
+            width={selection[1] - selection[0]}
+            height={layout.height_pt}
+            fill={css("zoom", "#b8f5d0")}
+            fillOpacity={0.45}
+            stroke={css("zoom-edge", "#1baf7a")}
+            strokeWidth={0.6}
+            pointerEvents="none"
+          />
+        ) : null}
       </svg>
+      {range && (zoomable || props.onRangeChange) ? (
+        <button
+          type="button"
+          onClick={() => changeRange(null)}
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            font: `500 12px/1 ${fontFamily}`,
+            padding: "6px 10px",
+            borderRadius: 6,
+            border: `1px solid ${css("rule", "rgba(127,127,127,0.3)")}`,
+            background: css("box", "#ffffff"),
+            color: css("ink", "currentColor"),
+            cursor: "pointer",
+            zIndex: 1,
+          }}
+        >
+          Reset zoom
+        </button>
+      ) : null}
       {hovered && hover ? (
         <div
           role="tooltip"
@@ -307,6 +423,38 @@ export function Timeline(props: TimelineProps) {
       ) : null}
     </div>
   );
+}
+
+/**
+ * Index of the panel containing `pt` (points from the chart's left edge), else
+ * of the nearest panel within `slackPt` (a drag that starts in a margin or a
+ * break), else -1.
+ */
+export function panelAt(panels: readonly PanelBox[], pt: number, slackPt = 0): number {
+  let best = -1;
+  let bestDist = Infinity;
+  panels.forEach((p, i) => {
+    const dist = Math.max(p.left_pt - pt, pt - (p.left_pt + p.width_pt), 0);
+    if (dist < bestDist) [best, bestDist] = [i, dist];
+  });
+  return bestDist <= slackPt ? best : -1;
+}
+
+function clampToPanel(panel: PanelBox, a: number, b: number): [number, number] {
+  const clamp = (v: number) => Math.max(panel.left_pt, Math.min(panel.left_pt + panel.width_pt, v));
+  const [lo, hi] = [clamp(a), clamp(b)];
+  return lo <= hi ? [lo, hi] : [hi, lo];
+}
+
+/**
+ * The x range a drag from `fromPt` to `toPt` selects in `panel`, clamped to the
+ * panel; `null` when the drag is shorter than `minPt` (a click).
+ */
+export function rangeFromDrag(panel: PanelBox, fromPt: number, toPt: number, minPt = 0): TimeRange | null {
+  const [lo, hi] = clampToPanel(panel, fromPt, toPt);
+  if (hi - lo < Math.max(minPt, 1e-9)) return null;
+  const x = (pt: number) => panel.x_lo + ((pt - panel.left_pt) / panel.width_pt) * (panel.x_hi - panel.x_lo);
+  return [x(lo), x(hi)];
 }
 
 function local(e: { clientX: number; clientY: number }, el: HTMLElement | null) {

@@ -48,6 +48,15 @@ export interface LayoutOptions {
   laneOrder?: (string | null)[];
   /** `measure(line) -> width in points`. Default: 5.4pt per character. */
   measure?: Measure;
+  /**
+   * Zoom: lay out only the events whose `x` falls in `[lo, hi]` (the layout's
+   * x units: epoch ms, or ms since lane start with `align: "start"`), with the
+   * first panel starting at `lo` and the last ending at `hi`. Every event stays
+   * in `events` with its index; panels and labels cover the visible ones only.
+   * With no visible events there is one empty panel spanning the range.
+   * Not part of the Python contract. Default: everything.
+   */
+  xRange?: readonly [number, number] | null;
 }
 
 interface Placement {
@@ -88,6 +97,14 @@ function panelXRange(cluster: number[]): [number, number] {
   const span = hi - lo;
   const pad = span === 0 ? 1.0 / 24.0 : span * 0.06;
   return [lo - pad, hi + pad];
+}
+
+function normaliseRange([a, b]: readonly [number, number]): [number, number] {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error("xRange must be two finite numbers");
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  // A zero-width range would divide by zero when mapping x to points.
+  return hi > lo ? [lo, hi] : [lo - 0.5, hi + 0.5];
 }
 
 function sum(values: number[]): number {
@@ -242,12 +259,19 @@ export function computeLayout(input: EventsDocument | TimelineEvent[], options: 
   }
   const dates = ms.map((t) => t / MS_PER_DAY);
   const n = events.length;
+  const range = options.xRange ? normaliseRange(options.xRange) : null;
+  const visible = [...Array(n).keys()].filter((i) => !range || (ms[i] >= range[0] && ms[i] <= range[1]));
 
-  const byTime = [...Array(n).keys()].sort((a, b) => dates[a] - dates[b]);
+  const byTime = visible.sort((a, b) => dates[a] - dates[b]);
   const sortedDates = byTime.map((i) => dates[i]);
   const sortedIdx = findClusters(sortedDates, thresholdDays);
   const clusters = sortedIdx.map((idx) => idx.map((k) => sortedDates[k]));
   const clusterIndices = sortedIdx.map((idx) => idx.map((k) => byTime[k]));
+  if (range && !clusters.length) {
+    // Nothing in view: one empty panel over the whole range.
+    clusters.push([range[0] / MS_PER_DAY, range[1] / MS_PER_DAY]);
+    clusterIndices.push([]);
+  }
   const sizes = events.map((e) => labelBoxSize(e.label, measure));
 
   const nPanels = clusters.length;
@@ -259,6 +283,7 @@ export function computeLayout(input: EventsDocument | TimelineEvent[], options: 
       if (!perLane.has(laneKeys[i])) perLane.set(laneKeys[i], []);
       (perLane.get(laneKeys[i]) as number[]).push(sizes[i][0]);
     }
+    if (!perLane.size) return 0;
     return Math.max(...[...perLane.values()].map((w) => Math.max(sum(w) / 2.0, Math.max(...w))));
   });
   // Panels never exceed the requested width: when the minimum panel width does
@@ -272,7 +297,9 @@ export function computeLayout(input: EventsDocument | TimelineEvent[], options: 
   clusters.forEach((cluster, c) => {
     const idx = clusterIndices[c];
     const wIn = widthsIn[c];
-    const [xLo, xHi] = panelXRange(cluster);
+    let [xLo, xHi] = idx.length ? panelXRange(cluster) : [cluster[0], cluster[cluster.length - 1]];
+    if (range && c === 0) xLo = range[0] / MS_PER_DAY;
+    if (range && c === nPanels - 1) xHi = range[1] / MS_PER_DAY;
     panels.push({ indices: idx, x_lo: xLo, x_hi: xHi, left_in: left, width_in: wIn });
     const dataPerPt = (xHi - xLo) / (wIn * 72.0);
     // Labels wider than the panel may use its share of the space around it:

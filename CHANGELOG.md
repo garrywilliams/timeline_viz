@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### npm package
+
+- **Zoom in `<Timeline>`** (for 0.2.0): `zoomable` lets you drag across the chart to zoom into a span, then double-click or press "Reset zoom" to zoom out. The zoomed span is laid out again at full width. `range` / `onRangeChange` / `defaultRange` let your app control the zoom. Exports `TimeRange`, `panelAt()` and `rangeFromDrag()`.
+- `computeLayout()` takes `xRange: [lo, hi]` to lay out only the events in that span, with the outer panel edges pinned to it. Every event keeps its index. This is a JavaScript-only option, and layouts without it are unchanged (all conformance cases pass).
+
 ## [1.1.1] - 2026-12-05
 
 Fixes from the first downstream use of the npm package: labels at phone widths, and break labels at a scale of weeks.

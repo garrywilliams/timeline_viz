@@ -24,7 +24,7 @@
 </head>
 <body>
 <h1>timelineviz in React</h1>
-<p>Events JSON in, collision-free swimlanes out. Hover, tab or click an event.</p>
+<p>Events JSON in, collision-free swimlanes out. Hover, tab or click an event. Drag across a chart to zoom in; double-click or press Reset zoom to zoom out.</p>
 <div id="root"></div>
 <script type="module">
 import { createElement as h, useState } from "react";
@@ -54,15 +54,20 @@ const logDoc = { title: "Application log by level", events: [
 function App() {
   const [align, setAlign] = useState("start");
   const [picked, setPicked] = useState(null);
+  const [range, setRange] = useState(null);
   return h("div", null,
     h("section", null,
       h("div", { className: "controls" },
         ["start", "absolute"].map((a) => h("button", { key: a, "aria-pressed": align === a, onClick: () => setAlign(a) },
           a === "start" ? "From each order's start" : "Shared clock"))),
       h(Timeline, { events: ordersDoc, align, thresholdMs: align === "absolute" ? 86400000 : null,
-        selected: picked?.index ?? null, onEventClick: setPicked }),
+        selected: picked?.index ?? null, onEventClick: setPicked, zoomable: true }),
       h("p", { style: { marginTop: 8 } }, picked ? `Clicked: ${picked.lane} ${picked.label} at ${picked.time}` : "Click an event to select it.")),
-    h("section", null, h(Timeline, { events: logDoc, thresholdMs: 600000 })));
+    h("section", null,
+      h(Timeline, { events: logDoc, thresholdMs: 600000, zoomable: true, range, onRangeChange: setRange }),
+      h("p", { style: { marginTop: 8 } }, range
+        ? `Showing ${new Date(range[0]).toISOString().slice(11, 23)} to ${new Date(range[1]).toISOString().slice(11, 23)} UTC (a controlled range)`
+        : "Showing everything.")));
 }
 createRoot(document.getElementById("root")).render(h(App));
 </script>

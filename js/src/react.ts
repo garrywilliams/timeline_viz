@@ -1,2 +1,2 @@
-export { Timeline } from "./react/Timeline";
-export type { TimelineProps, TooltipInfo } from "./react/Timeline";
+export { Timeline, panelAt, rangeFromDrag } from "./react/Timeline";
+export type { TimeRange, TimelineProps, TooltipInfo } from "./react/Timeline";
