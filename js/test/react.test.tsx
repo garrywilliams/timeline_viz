@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { fixedMeasure } from "../src";
-import { Timeline } from "../src/react";
+import { Timeline, panelAt, rangeFromDrag } from "../src/react";
 
 const events = {
   title: "Orders",
@@ -74,5 +74,75 @@ describe("<Timeline> drawing order", () => {
       />,
     );
     expect(html).toContain(">+27d</text>"); // 27d 11h, shown in whole days
+  });
+});
+
+describe("<Timeline> zoom", () => {
+  const burst = [
+    { time: "2024-01-01T10:00:00Z", label: "start", lane: "a" },
+    { time: "2024-01-01T10:00:10Z", label: "middle", lane: "b" },
+    { time: "2024-01-01T10:00:20Z", label: "end", lane: "a" },
+  ];
+  const t = (s: string) => Date.parse(s);
+
+  it("shows only events in a controlled range, with a reset button", () => {
+    const html = renderToStaticMarkup(
+      <Timeline events={burst} width={600} measure={fixedMeasure()} zoomable range={[t("2024-01-01T10:00:05Z"), t("2024-01-01T10:00:15Z")]} onRangeChange={() => {}} />,
+    );
+    expect(html.match(/role="button"/g)).toHaveLength(1);
+    expect(html).toContain(">middle</text>");
+    expect(html).not.toContain(">start</text>");
+    expect(html).toContain(">Reset zoom</button>");
+    expect(html).toContain('style="display:block');
+    expect(html).toContain("cursor:crosshair");
+    expect(html).toContain('data-tlv-event="1"'); // indices stay those of the full data
+  });
+
+  it("starts from defaultRange when uncontrolled", () => {
+    const html = renderToStaticMarkup(
+      <Timeline events={burst} width={600} measure={fixedMeasure()} zoomable defaultRange={[t("2024-01-01T10:00:15Z"), t("2024-01-01T10:00:25Z")]} />,
+    );
+    expect(html.match(/role="button"/g)).toHaveLength(1);
+    expect(html).toContain(">end</text>");
+  });
+
+  it("says so when the range holds no events", () => {
+    const html = renderToStaticMarkup(
+      <Timeline events={burst} width={600} measure={fixedMeasure()} zoomable range={[t("2024-01-01T11:00:00Z"), t("2024-01-01T11:01:00Z")]} />,
+    );
+    expect(html).toContain("No events in this range");
+    expect(html).not.toContain('role="button"');
+  });
+
+  it("adds no zoom affordances unless asked", () => {
+    const html = renderToStaticMarkup(<Timeline events={burst} width={600} measure={fixedMeasure()} />);
+    expect(html).not.toContain("crosshair");
+    expect(html).not.toContain("Reset zoom");
+  });
+});
+
+describe("zoom helpers", () => {
+  const panel = { x_lo: 1000, x_hi: 2000, left_pt: 100, width_pt: 200, events: [] };
+
+  it("finds the panel under a point", () => {
+    const second = { ...panel, left_pt: 350 };
+    expect(panelAt([panel, second], 150)).toBe(0);
+    expect(panelAt([panel, second], 400)).toBe(1);
+    expect(panelAt([panel, second], 320)).toBe(-1); // in the break
+    expect(panelAt([panel, second], 320, 25)).toBe(0); // nearer the first
+    expect(panelAt([panel, second], 340, 25)).toBe(1);
+    expect(panelAt([panel, second], 90, 21.6)).toBe(0); // the left margin
+    expect(panelAt([panel, second], 50, 21.6)).toBe(-1); // the lane names
+  });
+
+  it("maps a drag to x, either direction, clamped to the panel", () => {
+    expect(rangeFromDrag(panel, 150, 200)).toEqual([1250, 1500]);
+    expect(rangeFromDrag(panel, 200, 150)).toEqual([1250, 1500]);
+    expect(rangeFromDrag(panel, 250, 999)).toEqual([1750, 2000]);
+  });
+
+  it("treats a short drag as a click", () => {
+    expect(rangeFromDrag(panel, 150, 154, 6)).toBeNull();
+    expect(rangeFromDrag(panel, 150, 150)).toBeNull();
   });
 });

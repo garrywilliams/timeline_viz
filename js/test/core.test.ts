@@ -141,3 +141,67 @@ describe("panelTicks", () => {
     expect(panelTicks({ ...panel, x_hi: panel.x_lo + 20_000 }, "absolute", { timeZone: "local" })[0].label).toMatch(/:\d\d:\d\d$/);
   });
 });
+
+describe("computeLayout xRange (zoom)", () => {
+  const doc = {
+    events: [
+      { time: "2024-01-01T10:00:00Z", label: "a", lane: "x" },
+      { time: "2024-01-01T10:00:10Z", label: "b", lane: "y" },
+      { time: "2024-01-01T10:00:20Z", label: "c", lane: "x" },
+      { time: "2024-01-01T12:00:00Z", label: "d", lane: "y" },
+    ],
+  };
+  const t = (s: string) => Date.parse(s);
+
+  it("lays out only the events in range, with the panel spanning the range", () => {
+    const lo = t("2024-01-01T10:00:05Z");
+    const hi = t("2024-01-01T10:00:25Z");
+    const L = computeLayout(doc, { xRange: [hi, lo] }); // either order
+    expect(L.events).toHaveLength(4); // indices stay stable
+    expect(L.labels.map((b) => b.event)).toEqual([1, 2]);
+    expect(L.panels).toHaveLength(1);
+    expect(L.panels[0].events).toEqual([1, 2]);
+    expect(L.panels[0].x_lo).toBeCloseTo(lo, 3);
+    expect(L.panels[0].x_hi).toBeCloseTo(hi, 3);
+    expect(L.lanes.map((l) => l.name)).toEqual(["x", "y"]); // lanes keep their places
+  });
+
+  it("keeps breaks inside the range, pinning only the outer panel edges", () => {
+    const lo = t("2024-01-01T09:59:00Z");
+    const hi = t("2024-01-01T12:01:00Z");
+    const L = computeLayout(doc, { xRange: [lo, hi], thresholdMs: 600_000 });
+    expect(L.panels).toHaveLength(2);
+    expect(L.panels[0].x_lo).toBeCloseTo(lo, 3);
+    expect(L.panels[1].x_hi).toBeCloseTo(hi, 3);
+    expect(L.breaks).toHaveLength(1);
+  });
+
+  it("measures align='start' ranges from each lane's start in the full data", () => {
+    // y starts at 10:00:10, so d is at +1h59m50s; c is x's +20s.
+    const L = computeLayout(doc, { align: "start", xRange: [15_000, 30_000] });
+    expect(L.labels.map((b) => b.event)).toEqual([2]);
+  });
+
+  it("draws one empty panel when nothing is in range", () => {
+    const lo = t("2024-01-01T11:00:00Z");
+    const L = computeLayout(doc, { xRange: [lo, lo + 60_000], widthPt: 500 });
+    expect(L.labels).toEqual([]);
+    expect(L.panels).toHaveLength(1);
+    expect(L.panels[0].events).toEqual([]);
+    expect(L.panels[0].x_lo).toBeCloseTo(lo, 3);
+    expect(L.panels[0].left_pt + L.panels[0].width_pt).toBeLessThanOrEqual(500);
+    expect(L.lanes).toHaveLength(2);
+  });
+
+  it("widens a zero-width range and rejects non-finite ones", () => {
+    const at = t("2024-01-01T10:00:10Z");
+    const L = computeLayout(doc, { xRange: [at, at] });
+    expect(L.panels[0].x_hi).toBeGreaterThan(L.panels[0].x_lo);
+    expect(L.labels.map((b) => b.event)).toEqual([1]);
+    expect(() => computeLayout(doc, { xRange: [0, Number.NaN] })).toThrow(/finite/);
+  });
+
+  it("changes nothing when omitted or null", () => {
+    expect(computeLayout(doc, { xRange: null })).toEqual(computeLayout(doc));
+  });
+});

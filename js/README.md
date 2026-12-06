@@ -56,8 +56,25 @@ The chart fills its container's width and re-lays itself out when the container 
 | `selected`, `onEventClick` | | Highlight an event (by index in time order) and react to clicks or Enter/Space |
 | `renderTooltip` | label, time, gap | `(event, info) => ReactNode` |
 | `varyingHeight` | `false` | Stagger labels across several tracks |
+| `zoomable` | `false` | Drag across the chart to zoom in; double-click or press "Reset zoom" to zoom out |
+| `range`, `onRangeChange` | | Control the zoom yourself: `[lo, hi]` or `null` for everything |
+| `defaultRange` | everything | Initial range when you don't control it |
 
-Theme it with CSS variables on any ancestor: `--tlv-ink`, `--tlv-muted`, `--tlv-rule`, `--tlv-band`, `--tlv-box`, `--tlv-bg`, `--tlv-selected`, `--tlv-tooltip-bg`, `--tlv-tooltip-ink`. Lane colours come from `laneColors`.
+### Zoom
+
+With `zoomable`, a drag across the chart's background selects a time span. The chart then lays out only that span's events at full width, so crowded bursts spread out and the axis switches to finer ticks. Lanes keep their places even when one has no events in view. Event indices (`selected`, `onEventClick`) stay those of the full data. Drags start on the background, not on a label, so clicks and hovers work as before.
+
+A range is in the layout's x units: epoch milliseconds with `align="absolute"`, and milliseconds since each lane's start with `align="start"`. To keep the range in your own state, for example to sync two charts, show it in the URL, or zoom from buttons:
+
+```tsx
+const [range, setRange] = useState<TimeRange | null>(null); // import type { TimeRange } from ".../react"
+<Timeline events={doc} zoomable range={range} onRangeChange={setRange} />
+<button onClick={() => setRange([Date.parse("2025-03-03T09:00Z"), Date.parse("2025-03-03T18:00Z")])}>Day one</button>
+```
+
+Theme the selection with `--tlv-zoom` and `--tlv-zoom-edge`. Without React, pass `xRange: [lo, hi]` to `computeLayout()`.
+
+Theme it with CSS variables on any ancestor: `--tlv-ink`, `--tlv-muted`, `--tlv-rule`, `--tlv-band`, `--tlv-box`, `--tlv-bg`, `--tlv-selected`, `--tlv-tooltip-bg`, `--tlv-tooltip-ink`, `--tlv-zoom`, `--tlv-zoom-edge`. Lane colours come from `laneColors`.
 
 Every event is focusable and has an accessible name. Labels placed by the last-resort rule (no clean slot was free) have a dashed outline.
 
