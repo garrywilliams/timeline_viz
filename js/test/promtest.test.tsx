@@ -100,3 +100,37 @@ describe("<PromtestTimeline>", () => {
     expect(html).not.toContain("failing group</div>");
   });
 });
+
+describe("edge cases", () => {
+  it("never splits on a gap equal to the threshold up to rounding", async () => {
+    const { findClusters } = await import("../src");
+    expect(findClusters([0, 0.1 + 0.2], 0.3)).toEqual([[0, 1]]);
+    expect(findClusters([0, 0.3001], 0.3)).toEqual([[0], [1]]);
+  });
+
+  it("labels each run of NaN / ±Inf once, with a tick per sample", () => {
+    const odd: PromtestModel = {
+      ...model,
+      checks: [],
+      lanes: [],
+      verdict: null,
+      series: [
+        {
+          ...model.series[0],
+          points: [
+            { t_ms: 0, v: 1 },
+            { t_ms: MIN, v: null, note: "NaN" },
+            { t_ms: 2 * MIN, v: null, note: "NaN" },
+            { t_ms: 3 * MIN, v: null, note: "+Inf" },
+            { t_ms: 4 * MIN, v: 2 },
+          ],
+        },
+      ],
+      anchors_ms: [0, 4 * MIN],
+    };
+    const html = renderToStaticMarkup(<PromtestTimeline model={odd} width={800} measure={fixedMeasure()} />);
+    expect(html.match(/>NaN<\/text>/g)).toHaveLength(1);
+    expect(html.match(/>\+Inf<\/text>/g)).toHaveLength(1);
+    expect(stripRange(odd, 0)).toMatchObject({ flat: false });
+  });
+});

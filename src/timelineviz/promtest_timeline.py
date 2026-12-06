@@ -108,7 +108,9 @@ def _num(v) -> str:
         f = float(v)
     except (TypeError, ValueError):
         return str(v)
-    if math.isfinite(f) and f == int(f) and abs(f) < 1e15:
+    if not math.isfinite(f):
+        return special_label(f)
+    if f == int(f) and abs(f) < 1e15:
         return str(int(f))
     return f"{f:.4g}"
 
@@ -158,6 +160,8 @@ def promtest_checks(group: PromTestGroup, result=None) -> list[PromCheck]:
                 value = float(sample["value"])
             except (TypeError, ValueError):
                 continue
+            if not math.isfinite(value):
+                continue  # NaN / ±Inf have no place on the value axis; the label says it
             expected += [(k, value) for k in _series_matching(group.series, sample.get("labels"))]
         checks.append(
             PromCheck(
@@ -254,7 +258,7 @@ def _point_json(t_ms: float, v) -> dict:
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         if math.isfinite(v):
             return {"t_ms": t_ms, "v": v}
-        return {"t_ms": t_ms, "v": None, "note": "NaN" if math.isnan(v) else f"{v:+}"}
+        return {"t_ms": t_ms, "v": None, "note": special_label(v)}
     return {"t_ms": t_ms, "v": None}
 
 
@@ -284,7 +288,7 @@ def promtest_anchors(group: PromTestGroup, checks: list[PromCheck] | None = None
             continue
         out += xs[:2] + xs[-2:]  # both ends, a step wide, never a lone instant
         for i in range(1, len(xs)):
-            if s.values[i] != s.values[i - 1]:
+            if not _same(s.values[i], s.values[i - 1]):
                 out += [xs[i - 1], xs[i]]
     for c in checks if checks is not None else promtest_checks(group):
         out += [c.x - step, c.x + step]
@@ -299,11 +303,27 @@ def _lane_order(checks: list[PromCheck]) -> list[str]:
     return order
 
 
+def _is_number(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
 def _numeric(values) -> list[float | None]:
-    out = []
-    for v in values:
-        out.append(float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None)
-    return out
+    """Finite values as floats; missing, stale, NaN and ±Inf samples as None."""
+    return [float(v) if _is_number(v) and math.isfinite(v) else None for v in values]
+
+
+def _same(a, b) -> bool:
+    """Equal samples, with NaN equal to NaN (a run of NaNs is not a change)."""
+    if _is_number(a) and _is_number(b) and math.isnan(a) and math.isnan(b):
+        return True
+    return a == b
+
+
+def special_label(v) -> str | None:
+    """``NaN``, ``+Inf`` or ``-Inf`` for a sample that can't be plotted, as promtool writes it."""
+    if not _is_number(v) or math.isfinite(v):
+        return None
+    return "NaN" if math.isnan(v) else ("+Inf" if v > 0 else "-Inf")
 
 
 def _nice_step_s(span_s: float, max_ticks: int) -> float:
@@ -600,6 +620,29 @@ def _draw_series(fig, box, layout, s, vals, k, color, bottom, height, guide_x, c
         stale = [xs[i] for i in in_panel if s.values[i] == "stale"]
         if stale:
             ax.plot(stale, [ylim[0] + pad * 0.5] * len(stale), "x", color=MUTED, ms=5, mew=1.4)
+        # NaN / ±Inf can't sit on the value axis: a tick at each, a label per run.
+        specials = [i for i in in_panel if special_label(s.values[i])]
+        if specials:
+            ax.plot(
+                [xs[i] for i in specials],
+                [ylim[0] + pad * 0.5] * len(specials),
+                "|",
+                color=MUTED,
+                ms=6,
+                mew=1.2,
+            )
+            for i in specials:
+                if i == in_panel[0] or not _same(s.values[i], s.values[i - 1]):
+                    ax.text(
+                        xs[i],
+                        ylim[0] + pad * 1.1,
+                        special_label(s.values[i]),
+                        ha="left",
+                        va="bottom",
+                        fontsize=VALUE_FONTSIZE,
+                        color=MUTED,
+                        family="monospace",
+                    )
         for ex, ev in expected:
             if panel.x_lo <= ex <= panel.x_hi:
                 ax.plot([ex], [ev], "D", ms=7, mfc="white", mec=TEXT_COLOR, mew=1.5, zorder=6)

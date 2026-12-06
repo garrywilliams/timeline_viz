@@ -52,7 +52,7 @@ def test_model_shape():
     assert pts[0] == {"t_ms": 0.0, "v": 0}
     assert pts[-1] == {"t_ms": 36 * 60_000.0, "v": None, "stale": True}
     assert _point_json(0, float("nan")) == {"t_ms": 0, "v": None, "note": "NaN"}
-    assert _point_json(0, float("-inf"))["note"] == "-inf"
+    assert _point_json(0, float("-inf"))["note"] == "-Inf"
     assert m["series"][1]["points"][0] == {"t_ms": 0.0, "v": None}
     expr, firing = sorted(m["checks"], key=lambda c: c["kind"])
     assert expr["t_ms"] == 360_000 and expr["expected"] == [{"series": 0, "value": 5.0}]

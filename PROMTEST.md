@@ -201,6 +201,7 @@ Each space-separated token in a `values` string represents one or more time step
 | `_` | *(missing)* | One missing/gap sample |
 | `_x3` | *(missing × 3)* | Three consecutive missing samples |
 | `stale` | *(stale)* | Stale marker |
+| `NaN`, `Inf`, `-Inf` | *(special values)* | Any case, and in the forms above (`Infx2`, `1+Infx1`). Drawn as a tick at the foot of the strip, labelled once per run |
 
 Tokens can be combined freely:
 

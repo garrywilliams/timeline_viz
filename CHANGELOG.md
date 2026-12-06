@@ -21,6 +21,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - `layout_to_json()` and `computeLayout()` accept a timeline with no events when anchors are given (a test with series but no checks). New conformance case `anchors_only`.
 - `timelineviz.promtest_timeline.promtest_checks()` / `promtest_anchors()`: the check events and anchors behind the promtest diagram, for other renderers.
 
+### Fixed
+
+- **Breaks at exactly the threshold.** A quiet gap equal to the break threshold (for example 13m to 23m with the default ten-interval threshold) could fold or not depending on float rounding, so the PNG and the HTML of the same test disagreed. A gap must now exceed the threshold by more than rounding error (a relative 1e-9, `GAP_TOLERANCE`), in both layout engines, the classic promtest renderer and Mermaid notes. New conformance case `gap_equals_threshold`. Layouts with no gap that close to the threshold are unchanged.
+- **`NaN` and `Inf` in promtool series.** `values` strings with `NaN`, `Inf`, `+Inf` or `-Inf` (any case, also as `Infx2` or `1+Infx1`) failed to parse. They now parse, and the diagram marks those samples at the foot of the strip (`NaN`, `+Inf`, `-Inf`, once per run) instead of on the value axis. A run of NaNs no longer counts as a change at every sample. Expected samples of NaN or ±Inf appear in the check's label only. The first sample of `a+bxN` is now always `a` (it was `a + 0·b`, which is NaN when `b` is infinite).
+
 ### npm package
 
 - **Zoom in `<Timeline>`** (for 0.2.0): `zoomable` lets you drag across the chart to zoom into a span, then double-click or press "Reset zoom" to zoom out. The zoomed span is laid out again at full width. `range` / `onRangeChange` / `defaultRange` let your app control the zoom. Exports `TimeRange`, `panelAt()` and `rangeFromDrag()`.

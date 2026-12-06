@@ -1,0 +1,146 @@
+{
+ "name": "gap_equals_threshold",
+ "description": "A gap exactly equal to the threshold (6m to 16m, 10m; in days it rounds just past) never splits; a longer one does",
+ "measure": {
+  "kind": "fixed",
+  "char_width_pt": 5.4
+ },
+ "events": {
+  "version": 1,
+  "title": null,
+  "events": [
+   {
+    "time": "1970-01-01T00:06:00Z",
+    "label": "a",
+    "lane": null
+   },
+   {
+    "time": "1970-01-01T00:16:00Z",
+    "label": "b",
+    "lane": null
+   },
+   {
+    "time": "1970-01-01T00:26:01Z",
+    "label": "c",
+    "lane": null
+   }
+  ]
+ },
+ "options": {
+  "align": "absolute",
+  "threshold_ms": 600000,
+  "width_pt": 720,
+  "gutter_pt": 0,
+  "varying_height": false
+ },
+ "expected": {
+  "version": 1,
+  "title": null,
+  "align": "absolute",
+  "units": {
+   "x": "ms",
+   "size": "pt"
+  },
+  "width_pt": 720.0,
+  "gutter_pt": 0.0,
+  "height_pt": 103.6,
+  "threshold_ms": 600000.0,
+  "lanes": [
+   {
+    "name": null,
+    "top_pt": 0.0,
+    "baseline_pt": 51.8,
+    "above_pt": 51.8,
+    "below_pt": 51.8
+   }
+  ],
+  "panels": [
+   {
+    "x_lo": 324000.0,
+    "x_hi": 996000.0,
+    "left_pt": 21.6,
+    "width_pt": 313.2,
+    "events": [
+     0,
+     1
+    ]
+   },
+   {
+    "x_lo": -2039000.0,
+    "x_hi": 5161000.0,
+    "left_pt": 385.2,
+    "width_pt": 313.2,
+    "events": [
+     2
+    ]
+   }
+  ],
+  "breaks": [
+   {
+    "after_panel": 0,
+    "gap_ms": 601000.0
+   }
+  ],
+  "events": [
+   {
+    "index": 0,
+    "time": "1970-01-01T00:06:00Z",
+    "label": "a",
+    "lane": null,
+    "x": 360000
+   },
+   {
+    "index": 1,
+    "time": "1970-01-01T00:16:00Z",
+    "label": "b",
+    "lane": null,
+    "x": 960000
+   },
+   {
+    "index": 2,
+    "time": "1970-01-01T00:26:01Z",
+    "label": "c",
+    "lane": null,
+    "x": 1561000
+   }
+  ],
+  "labels": [
+   {
+    "event": 0,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 344551.724,
+    "box_hi": 375448.276,
+    "offset_pt": 26.0,
+    "width_pt": 14.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 1,
+    "lane": 0,
+    "side": "below",
+    "level": 0,
+    "box_lo": 944551.724,
+    "box_hi": 975448.276,
+    "offset_pt": 26.0,
+    "width_pt": 14.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 2,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1395482.759,
+    "box_hi": 1726517.241,
+    "offset_pt": 26.0,
+    "width_pt": 14.4,
+    "height_pt": 19.8,
+    "fallback": false
+   }
+  ]
+ }
+}
