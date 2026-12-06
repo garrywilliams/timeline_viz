@@ -32,6 +32,12 @@ inputs:
   python-version:
     description: Python used to run timelineviz.
     default: "3.12"
+  promtool-version:
+    description: >-
+      Run promtool test rules on each changed test file and mark every check
+      passed or failed: a Prometheus release such as 3.16.0, or latest. Empty
+      (the default) draws the tests without running them.
+    default: ""
 
 outputs:
   files:
@@ -67,6 +73,36 @@ runs:
         uv pip install --quiet --python "$RUNNER_TEMP/tlv-venv/bin/python" "$ACTION_PATH/.."
         "$RUNNER_TEMP/tlv-venv/bin/python" -c "import timelineviz; print('timelineviz', timelineviz.__version__)"
 
+    - name: Install promtool
+      id: promtool
+      if: inputs.promtool-version != ''
+      shell: bash
+      env:
+        VERSION: ${{ inputs.promtool-version }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        set -euo pipefail
+        if [ "$VERSION" = latest ]; then
+          VERSION=$(gh api repos/prometheus/prometheus/releases/latest --jq .tag_name)
+        fi
+        VERSION="${VERSION#v}"
+        case "$(uname -m)" in
+          x86_64) arch=amd64 ;;
+          aarch64 | arm64) arch=arm64 ;;
+          *) echo "::error::No promtool build for $(uname -m)"; exit 1 ;;
+        esac
+        os=$(uname -s | tr '[:upper:]' '[:lower:]')
+        name="prometheus-$VERSION.$os-$arch"
+        dir="$RUNNER_TEMP/tlv-promtool"
+        mkdir -p "$dir"
+        base="https://github.com/prometheus/prometheus/releases/download/v$VERSION"
+        curl -fsSL -o "$dir/$name.tar.gz" "$base/$name.tar.gz"
+        curl -fsSL -o "$dir/sha256sums.txt" "$base/sha256sums.txt"
+        (cd "$dir" && grep " $name.tar.gz\$" sha256sums.txt | sha256sum -c -)
+        tar -xzf "$dir/$name.tar.gz" -C "$dir" "$name/promtool"
+        "$dir/$name/promtool" --version | head -1
+        echo "path=$dir/$name/promtool" >> "$GITHUB_OUTPUT"
+
     - name: Render changed promtool tests
       id: render
       shell: bash
@@ -80,6 +116,7 @@ runs:
         FORMAT: ${{ inputs.format }}
         BRANCH: ${{ inputs.images-branch }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        PROMTOOL: ${{ steps.promtool.outputs.path }}
       run: |
         set -euo pipefail
         # Both commits must be present: fetch them if the checkout was shallow.
@@ -93,6 +130,7 @@ runs:
         version=$("$RUNNER_TEMP/tlv-venv/bin/python" -c "import timelineviz; print(timelineviz.__version__)")
         "$RUNNER_TEMP/tlv-venv/bin/python" -m timelineviz.promtest_report \
           --base "$BASE_SHA" --head "$HEAD_SHA" --out "$out" --paths "$PATHS" --format "$FORMAT" \
+          --promtool "$PROMTOOL" \
           --url-template "https://github.com/$REPO/blob/$BRANCH/$dir/{name}?raw=true" \
           --footer "Drawn by <a href=\"https://github.com/garrywilliams/timeline_viz\">timelineviz</a> $version for ${short:0:7} · <a href=\"$RUN_URL\">run</a>"
         files=$(grep -c '^### ' "$out/report.md" || true)

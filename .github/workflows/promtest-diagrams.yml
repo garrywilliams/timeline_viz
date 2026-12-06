@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - "examples/promtest_*.yml"
+      - "examples/promtool/**"
+      - "promtest-action/**"
 
 concurrency:
   group: promtest-diagrams-${{ github.event.pull_request.number }}
@@ -30,3 +32,30 @@ jobs:
         uses: ./promtest-action
         with:
           paths: examples/promtest_*.yml
+
+  promtool:
+    # The demos above have no rule files, so promtool would fail them. This
+    # job runs the action on the real rules and tests in examples/promtool/
+    # with promtool, without commenting: the report is in the job summary.
+    name: Run changed promtool tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Draw with pass/fail
+        id: draw
+        uses: ./promtest-action
+        with:
+          paths: examples/promtool/*_test.yml
+          promtool-version: latest
+          comment: "false"
+
+      - name: Check the report has promtool's verdict
+        if: steps.draw.outputs.files != '0'
+        env:
+          REPORT: ${{ steps.draw.outputs.report }}
+        run: grep -q "promtool:" "$REPORT"

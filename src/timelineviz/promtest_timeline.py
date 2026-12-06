@@ -62,6 +62,8 @@ AUTO_BREAK_STEPS = 10  # fold gaps longer than this many intervals with nothing 
 SERIES_PALETTE = ("#2a78d6", "#1baf7a", "#6250d6", "#e87ba4", "#008300", "#eb6834")
 FIRING_COLOR = "#d03b3b"  # status: critical
 NO_ALERT_COLOR = "#8a8985"  # neutral
+PASS_COLOR = "#0f8a52"  # status: good
+FAIL_COLOR = "#d03b3b"  # status: critical
 EXPR_COLOR = "#3d3d3a"
 GUIDE_COLOR = "#9a9a96"
 STRIP_BG = "#f7f7f5"
@@ -73,7 +75,8 @@ SERIES_H_IN = 0.95
 FLAT_SERIES_H_IN = 0.38
 SERIES_GAP_IN = 0.12
 TICKS_IN = 0.5
-LEGEND_IN = 0.32
+LEGEND_IN = 0.32  # per legend row
+LEGEND_COLS = 4
 GUTTER_MAX_IN = 2.4
 VALUE_FONTSIZE = 7.5
 
@@ -87,6 +90,8 @@ class PromCheck:
     label: str
     kind: str  # "expr" | "firing" | "none"
     expected: list[tuple[int, float]] = field(default_factory=list)  # (series index, value)
+    status: str | None = None  # promtool's verdict: "pass" | "fail" | None (not run)
+    got: str | None = None  # what promtool got, for a failure
 
 
 def _days(td: timedelta) -> float:
@@ -130,17 +135,21 @@ def _series_matching(series: list[SeriesData], selector: str) -> list[int]:
     ]
 
 
-def promtest_checks(group: PromTestGroup) -> list[PromCheck]:
-    """Expression and alert checks of a group, in file order."""
+def promtest_checks(group: PromTestGroup, result=None) -> list[PromCheck]:
+    """Expression and alert checks of a group, in file order.
+
+    ``result`` (a :class:`~timelineviz.promtest_promtool.GroupResult`) marks each
+    check passed or failed; a group with errors that name no check stays unmarked.
+    """
     checks = []
     for ep in group.eval_points:
         samples = ep.expected_results or []
         if not samples:
-            result = "no samples"
+            want = "no samples"
         elif len(samples) == 1:
-            result = _num(samples[0].get("value")) if isinstance(samples[0], dict) else "1 sample"
+            want = _num(samples[0].get("value")) if isinstance(samples[0], dict) else "1 sample"
         else:
-            result = f"{len(samples)} samples"
+            want = f"{len(samples)} samples"
         expected = []
         for sample in samples:
             if not isinstance(sample, dict) or "value" not in sample:
@@ -154,11 +163,12 @@ def promtest_checks(group: PromTestGroup) -> list[PromCheck]:
             PromCheck(
                 x=_days(ep.eval_time),
                 lane=EXPR_LANE,
-                label=f"{_shorten(ep.expr, 44)}\n@{_offset(_days(ep.eval_time))} → {result}",
+                label=f"{_shorten(ep.expr, 44)}\n@{_offset(_days(ep.eval_time))} → {want}",
                 kind="expr",
                 expected=expected,
             )
         )
+        _apply_verdict(checks[-1], result, "expr", ep.expr, ep.eval_time)
     for ac in group.alert_checks:
         at = f"@{_offset(_days(ac.eval_time))}"
         alerts = ac.exp_alerts or []
@@ -171,7 +181,18 @@ def promtest_checks(group: PromTestGroup) -> list[PromCheck]:
             detail = f"\n{_shorten(', '.join(pairs[:2]), 34)}" if pairs else ""
             label, kind = f"{at} firing{count}{detail}", "firing"
         checks.append(PromCheck(x=_days(ac.eval_time), lane=ac.alertname, label=label, kind=kind))
+        _apply_verdict(checks[-1], result, "alert", ac.alertname, ac.eval_time)
     return checks
+
+
+def _apply_verdict(check: PromCheck, result, kind: str, key: str, eval_time: timedelta) -> None:
+    if result is None or not result.ran or result.errors:
+        return
+    check.status, check.got = result.verdict(kind, key, eval_time.total_seconds())
+    if check.status == "pass":
+        check.label = f"✓ {check.label}"
+    else:
+        check.label = f"✗ {check.label}\ngot {check.got}"
 
 
 def _sample_days(s: SeriesData) -> list[float]:
@@ -241,6 +262,7 @@ def plot_promtest_timeline(
     dpi: int = 150,
     title: str | None = None,
     break_gap_minutes: float | None = None,
+    promtool_result=None,
 ):
     """Draw each group as series strips over collision-free check lanes.
 
@@ -258,6 +280,9 @@ def plot_promtest_timeline(
     output_file : str, optional
         Save path; the format follows the extension. Several groups are saved
         as ``name_0.ext``, ``name_1.ext``, ...
+    promtool_result : FileResult, optional
+        From :func:`timelineviz.promtest_promtool.run_promtool` on the same file:
+        marks each check passed (✓) or failed (✗, with what promtool got).
 
     Returns
     -------
@@ -267,7 +292,13 @@ def plot_promtest_timeline(
         raise ValueError("break_gap_minutes must be positive when set")
     results = []
     for gi, group in enumerate(groups):
-        fig, axes = _draw_group(group, figsize, title, break_gap_minutes)
+        result, error = None, None
+        if promtool_result is not None:
+            error = promtool_result.error
+            result = promtool_result.for_group(group.name, gi)
+            if result is None and error is None:
+                error = "promtool did not report this group"
+        fig, axes = _draw_group(group, figsize, title, break_gap_minutes, result, error)
         if output_file:
             fig.savefig(
                 _group_output_path(output_file, gi, len(groups)),
@@ -280,8 +311,10 @@ def plot_promtest_timeline(
     return results
 
 
-def _draw_group(group: PromTestGroup, figsize, title, break_gap_minutes):
-    checks = promtest_checks(group)
+def _draw_group(group: PromTestGroup, figsize, title, break_gap_minutes, result=None, error=None):
+    checks = promtest_checks(group, result)
+    if result is not None and result.errors:
+        error = "; ".join(result.errors)
     order = _lane_order(checks)
     step_days = _days(group.interval) or 1 / 1440
     threshold = (
@@ -317,12 +350,13 @@ def _draw_group(group: PromTestGroup, figsize, title, break_gap_minutes):
     lanes_in = layout.total_height_pt / 72.0 if order else 0.0
     has_stale = any(v == "stale" for s in group.series for v in s.values)
     legend = _legend_items(checks, has_stale)
+    legend_in = LEGEND_IN * math.ceil(len(legend) / LEGEND_COLS)
     content_h = (
         TITLE_IN
         + sum(SERIES_HEAD_IN + h + SERIES_GAP_IN for h in strip_h)
         + lanes_in
         + TICKS_IN
-        + (LEGEND_IN if legend else 0.0)
+        + legend_in
     )
     fig_h = figsize[1] if figsize and figsize[1] else content_h
     fig = plt.figure(figsize=(fig_w, fig_h))
@@ -333,7 +367,7 @@ def _draw_group(group: PromTestGroup, figsize, title, break_gap_minutes):
         return [left / fig_w, bottom / fig_h, width / fig_w, height / fig_h]
 
     axes = []
-    _draw_title(fig, group, title, fig_w, fig_h, checks)
+    _draw_title(fig, group, title, fig_w, fig_h, checks, error)
     y -= TITLE_IN * scale
     guide_x = [c.x for c in checks]
 
@@ -377,13 +411,13 @@ def _draw_group(group: PromTestGroup, figsize, title, break_gap_minutes):
         y -= h
     axis_y = y
     _draw_time_axis(fig, box, layout, axis_y, fig_w, fig_h)
-    _draw_breaks(fig, layout, scale, fig_w, fig_h, bool(legend))
+    _draw_breaks(fig, layout, scale, fig_w, fig_h, legend_in)
     if legend:
         _draw_legend(fig, legend, layout.panels[0].left_in / fig_w, 0.06 / fig_h)
     return fig, axes
 
 
-def _draw_title(fig, group, title, fig_w, fig_h, checks):
+def _draw_title(fig, group, title, fig_w, fig_h, checks, error=None):
     head = title or group.name or "promtool test"
     n_expr = sum(c.kind == "expr" for c in checks)
     n_alert = len(checks) - n_expr
@@ -395,7 +429,30 @@ def _draw_title(fig, group, title, fig_w, fig_h, checks):
         bits.append(f"{n_alert} alert check{'s' * (n_alert != 1)}")
     x = MARGIN_X_IN / fig_w
     fig.text(x, 1 - 0.1 / fig_h, head, ha="left", va="top", fontsize=15, fontweight="bold")
-    fig.text(x, 1 - 0.38 / fig_h, " · ".join(bits), ha="left", va="top", fontsize=9, color=MUTED)
+    sub = fig.text(
+        x, 1 - 0.38 / fig_h, " · ".join(bits), ha="left", va="top", fontsize=9, color=MUTED
+    )
+    verdict = None
+    if error:
+        verdict = (f"promtool: {_shorten(error, 140)}", FAIL_COLOR)
+    elif any(c.status for c in checks):
+        n_fail = sum(c.status == "fail" for c in checks)
+        n_pass = sum(c.status == "pass" for c in checks)
+        text = f"promtool: {n_pass} passed" + (f", {n_fail} failed" if n_fail else "")
+        verdict = (text, FAIL_COLOR if n_fail else PASS_COLOR)
+    if verdict:
+        renderer = fig.canvas.get_renderer()
+        width_in = sub.get_window_extent(renderer=renderer).width / fig.dpi
+        fig.text(
+            x + (width_in + 0.15) / fig_w,
+            1 - 0.38 / fig_h,
+            verdict[0],
+            ha="left",
+            va="top",
+            fontsize=9,
+            fontweight="bold",
+            color=verdict[1],
+        )
 
 
 def _draw_series(fig, box, layout, s, vals, k, color, bottom, height, guide_x, checks, flat):
@@ -513,8 +570,18 @@ def _value_range(fig, box, panel, bottom, height, ylim, lo, hi, flat):
     fig.text(x, y_of(lo), _num(lo), ha="right", va="center", fontsize=7.5, color=MUTED)
 
 
-def _check_style(kind: str) -> tuple[str, str, str]:
-    """(box edge, point face, point edge) for a check kind."""
+def _check_style(kind: str, status: str | None = None) -> tuple[str, str, str]:
+    """(box edge, point face, point edge) for a check kind.
+
+    Without a promtool verdict, red marks an alert expected to fire. With one,
+    the box says passed (green) or failed (red) and the point keeps the
+    expectation: filled for firing, hollow for no alerts.
+    """
+    if status is not None:
+        edge = PASS_COLOR if status == "pass" else FAIL_COLOR
+        if kind == "none":
+            return edge, "white", NO_ALERT_COLOR
+        return edge, EXPR_COLOR, EXPR_COLOR
     if kind == "firing":
         return FIRING_COLOR, FIRING_COLOR, FIRING_COLOR
     if kind == "none":
@@ -540,7 +607,7 @@ def _draw_lanes(fig, box, layout, checks, order, names, bottom, height):
         for i in panel.indices:
             c, p = checks[i], by_index[i]
             base = layout.lanes[p.lane].baseline_pt
-            edge, face, point_edge = _check_style(c.kind)
+            edge, face, point_edge = _check_style(c.kind, c.status)
             # Guide from the check up through the series strips above.
             ax.plot(
                 [c.x, c.x], [base, total], color=GUIDE_COLOR, lw=0.9, ls=(0, (1.5, 2)), zorder=1
@@ -562,7 +629,7 @@ def _draw_lanes(fig, box, layout, checks, order, names, bottom, height):
                     boxstyle=f"round,pad={BOX_PAD / LABEL_FONTSIZE}",
                     fc="white",
                     ec=edge,
-                    lw=1.6 if c.kind == "firing" else 1.0,
+                    lw=1.8 if c.status == "fail" or (c.kind == "firing" and not c.status) else 1.0,
                     ls="--" if p.fallback else "-",
                 ),
             )
@@ -602,12 +669,12 @@ def _draw_time_axis(fig, box, layout, axis_y, fig_w, fig_h):
         ax.patch.set_alpha(0)
 
 
-def _draw_breaks(fig, layout, scale, fig_w, fig_h, has_legend):
+def _draw_breaks(fig, layout, scale, fig_w, fig_h, legend_in):
     """A dashed rule through every row at each break, labelled with the gap."""
     if len(layout.panels) < 2:
         return
     y_top = fig_h - TITLE_IN * scale
-    y_bottom = TICKS_IN * scale + (LEGEND_IN * scale if has_legend else 0.0)
+    y_bottom = (TICKS_IN + legend_in) * scale
     for left, right, gap in zip(layout.panels, layout.panels[1:], layout.gaps):
         x = (left.left_in + left.width_in + right.left_in) / 2 / fig_w
         fig.add_artist(
@@ -642,9 +709,11 @@ def _legend_items(checks: list[PromCheck], has_stale: bool):
                 "expected sample",
             )
         )
+    judged = any(c.status for c in checks)
     if any(c.kind == "firing" for c in checks):
+        fire = EXPR_COLOR if judged else FIRING_COLOR
         items.append(
-            (Line2D([], [], ls="", marker="o", ms=6, color=FIRING_COLOR), "alert expected to fire")
+            (Line2D([], [], ls="", marker="o", ms=6, color=fire), "alert expected to fire")
         )
     if any(c.kind == "none" for c in checks):
         items.append(
@@ -655,6 +724,10 @@ def _legend_items(checks: list[PromCheck], has_stale: bool):
         )
     if has_stale:
         items.append((Line2D([], [], ls="", marker="x", ms=5, color=MUTED, mew=1.4), "stale"))
+    for status, color, text in (("pass", PASS_COLOR, "✓ passed"), ("fail", FAIL_COLOR, "✗ failed")):
+        if any(c.status == status for c in checks):
+            box = Line2D([], [], ls="", marker="s", ms=8, mfc="white", mec=color, mew=1.6)
+            items.append((box, f"{text} (promtool)"))
     return items if len(items) > 1 or checks else []
 
 
@@ -664,7 +737,7 @@ def _draw_legend(fig, items, x, y):
         [t for _, t in items],
         loc="lower left",
         bbox_to_anchor=(x, y),
-        ncol=len(items),
+        ncol=min(len(items), LEGEND_COLS),
         frameon=False,
         fontsize=8,
         handlelength=1.6,

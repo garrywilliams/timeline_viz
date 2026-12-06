@@ -362,6 +362,8 @@ Prometheus test files define metric series as values over discrete time steps (e
 
 **On pull requests:** the [`promtest-action`](https://github.com/garrywilliams/timeline_viz/tree/main/promtest-action) GitHub Action draws the promtool tests a pull request changes and posts them in one comment that updates on every push, with the previous version folded underneath. Locally, `python -m timelineviz.promtest_report --base origin/main --out diagrams` writes the same report.
 
+**Pass or fail:** `--promtool path/to/promtool` runs `promtool test rules` on the file and marks each check passed (✓) or failed (✗, with what promtool got). The action does the same with `promtool-version: latest`.
+
 `--promtest-break-gap` / `break_gap_minutes` sets the break threshold (default: ten intervals; `inf` turns breaks off). `--promtest-style classic` keeps the original chart for now. See [PROMTEST.md](https://github.com/garrywilliams/timeline_viz/blob/main/PROMTEST.md).
 
 ## From chart output to executive summaries

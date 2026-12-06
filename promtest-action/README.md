@@ -47,8 +47,21 @@ Without `paths`, every changed YAML file is read, and the ones that are promtool
 | `comment` | `true` | Post or update the pull request comment |
 | `token` | `github.token` | Needs `contents: write` and `pull-requests: write` |
 | `python-version` | `3.12` | Python used to run timelineviz |
+| `promtool-version` | off | A Prometheus release (`3.16.0`) or `latest`: run `promtool test rules` on each changed test file and mark every check passed or failed |
 
 Outputs: `files` (the number of test files drawn) and `report` (the path of the Markdown report). The report also goes to the job summary.
+
+## Pass or fail
+
+With `promtool-version` set, the action downloads that Prometheus release from GitHub, checks it against the release's `sha256sums.txt`, and runs `promtool test rules` on each changed test file at the pull request's head commit. Each check is drawn ✓ passed or ✗ failed, with what promtool got. The comment leads with a verdict per file, such as ❌ promtool: 1 of 2 groups failed (`failing group`).
+
+```yaml
+      - uses: garrywilliams/timeline_viz/promtest-action@main
+        with:
+          promtool-version: latest # or pin one, e.g. 3.16.0
+```
+
+The step only reports: it doesn't fail the job when a test fails. Keep your own `promtool test rules` step for that.
 
 ## How it works
 

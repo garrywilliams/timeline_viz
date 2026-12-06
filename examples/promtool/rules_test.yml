@@ -1,0 +1,51 @@
+# promtool test rules examples/promtool/rules_test.yml
+# timelineviz examples/promtool/rules_test.yml --promtest --promtool promtool
+rule_files:
+  - rules.yml
+evaluation_interval: 1m
+tests:
+  - name: passing group
+    interval: 1m
+    input_series:
+      - series: 'errors{job="api"}'
+        values: '0x4 5x10'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: HighErrors
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: HighErrors
+        exp_alerts:
+          - exp_labels: {severity: page, job: api}
+    promql_expr_test:
+      - expr: errors > 1
+        eval_time: 6m
+        exp_samples:
+          - labels: 'errors{job="api"}'
+            value: 5
+  # Deliberately wrong expectations, to show how failures are drawn.
+  - name: failing group
+    interval: 1m
+    input_series:
+      - series: 'errors{job="api"}'
+        values: '0x4 5x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: HighErrors
+        exp_alerts:
+          - exp_labels: {severity: page, job: api}
+      - eval_time: 9m
+        alertname: HighErrors
+        exp_alerts:
+          - exp_labels: {severity: page, job: api}
+    promql_expr_test:
+      - expr: errors > 1
+        eval_time: 2m
+        exp_samples:
+          - labels: 'errors{job="api"}'
+            value: 5
+      - expr: errors
+        eval_time: 6m
+        exp_samples:
+          - labels: 'errors{job="api"}'
+            value: 7

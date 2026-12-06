@@ -13,6 +13,10 @@ version of each test group and, for modified files, the base version too, and
 writes ``report.md`` beside the images. Image links come from ``--url-template``
 (``{name}`` is replaced by the image file name), so the report works wherever
 the images end up.
+
+With ``--promtool PATH``, each head test file is also run through
+``promtool test rules`` (in place, so its ``rule_files`` resolve), and the head
+diagrams mark every check passed or failed.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ import fnmatch
 import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -46,6 +51,7 @@ class FileReport:
     head: list[GroupImage] = field(default_factory=list)
     base: list[GroupImage] = field(default_factory=list)
     error: str | None = None
+    promtool: object | None = None  # promtest_promtool.FileResult for the head file
 
 
 def is_promtest_yaml(text: str | None) -> bool:
@@ -66,19 +72,40 @@ def _slug(path: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", path).strip("-") or "file"
 
 
-def render_groups(text: str, out_dir: Path, stem: str, fmt: str = "png") -> list[GroupImage]:
-    """Render every test group in ``text``; one image per group."""
+def render_groups(
+    text: str, out_dir: Path, stem: str, fmt: str = "png", promtool_result=None
+) -> list[GroupImage]:
+    """Render every test group in ``text``; one image per group.
+
+    ``promtool_result`` (a :class:`~timelineviz.promtest_promtool.FileResult`
+    for the same file) marks each check passed or failed.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     from timelineviz.promtest import parse_promtest_string, plot_promtest
+    from timelineviz.promtest_promtool import FileResult
 
     images = []
     for k, group in enumerate(parse_promtest_string(text)):
         name = f"{stem}__{k}.{fmt}"
-        results = plot_promtest([group], show_plot=False, output_file=str(out_dir / name), dpi=110)
+        judged = None
+        if promtool_result is not None:
+            # One group per plot, so pass this group's result under index 0.
+            one = promtool_result.for_group(group.name, k)
+            judged = FileResult(
+                groups={group.name or "unnamed#0": one} if one else {},
+                error=promtool_result.error,
+            )
+        results = plot_promtest(
+            [group],
+            show_plot=False,
+            output_file=str(out_dir / name),
+            dpi=110,
+            promtool_result=judged,
+        )
         for fig, _ in results:
             plt.close(fig)
         images.append(GroupImage(group.name or f"group {k + 1}", name))
@@ -89,12 +116,19 @@ def build_reports(
     changes: list[tuple[str, str | None, str | None]],
     out_dir: Path,
     fmt: str = "png",
+    promtool: str | None = None,
+    root: Path | None = None,
 ) -> list[FileReport]:
     """Render ``(path, base_text, head_text)`` changes that are promtool tests.
 
     A text is ``None`` where the file does not exist on that side. Files that
-    are not promtool tests on either side are skipped.
+    are not promtool tests on either side are skipped. With ``promtool`` (the
+    binary), the head file is tested in place under ``root`` (a checkout of the
+    head revision; default the current directory) when it holds that version.
     """
+    root = root or Path(".")
+    from timelineviz.promtest_promtool import FileResult, run_promtool
+
     out_dir.mkdir(parents=True, exist_ok=True)
     reports = []
     for path, base_text, head_text in changes:
@@ -106,8 +140,16 @@ def build_reports(
             continue
         report = FileReport(path, "modified" if base_text is not None else "added")
         slug = _slug(path)
+        if promtool:
+            on_disk = root / path
+            if on_disk.is_file() and on_disk.read_text(encoding="utf-8") == head_text:
+                report.promtool = run_promtool(promtool, path, cwd=str(root))
+            else:
+                report.promtool = FileResult(error="the checkout is not at the head commit")
         try:
-            report.head = render_groups(head_text, out_dir, f"{slug}__head", fmt)
+            report.head = render_groups(
+                head_text, out_dir, f"{slug}__head", fmt, promtool_result=report.promtool
+            )
             if base_ok and base_text != head_text:
                 report.base = render_groups(base_text, out_dir, f"{slug}__base", fmt)
         except Exception as e:  # a broken test file should not hide the others
@@ -131,7 +173,15 @@ def report_markdown(
         lines.append("No promtool test files changed.")
     else:
         n = len(reports)
-        lines += [f"{n} promtool test file{'s' * (n != 1)} changed.", ""]
+        intro = f"{n} promtool test file{'s' * (n != 1)} changed."
+        failing = sum(not _all_passed(r.promtool) for r in reports if r.promtool is not None)
+        if any(r.promtool is not None for r in reports):
+            intro += (
+                f" ❌ promtool fails on {failing} of them."
+                if failing
+                else " ✅ promtool passes on all of them."
+            )
+        lines += [intro, ""]
     for report in reports[:max_files]:
         lines += [f"### `{report.path}` ({report.status})", ""]
         if report.status == "removed":
@@ -140,6 +190,9 @@ def report_markdown(
         if report.error:
             lines += ["Could not render this file:", "", "```", report.error, "```", ""]
             continue
+        verdict = promtool_summary(report.promtool)
+        if verdict:
+            lines += [verdict, ""]
         base_by_name = {g.name: g for g in report.base}
         for g in report.head:
             before = base_by_name.get(g.name)
@@ -162,6 +215,24 @@ def report_markdown(
     if footer:
         lines += ["", f"<sub>{footer}</sub>"]
     return "\n".join(lines).rstrip() + "\n"
+
+
+def _all_passed(result) -> bool:
+    return result.error is None and all(g.passed for g in result.groups.values())
+
+
+def promtool_summary(result) -> str:
+    """One Markdown line on promtool's verdict for a file, or ``""`` if it did not run."""
+    if result is None:
+        return ""
+    if result.error:
+        return f"⚠️ promtool: {result.error}"
+    failed = [name for name, g in result.groups.items() if not g.passed]
+    total = len(result.groups)
+    if not failed:
+        return f"✅ promtool: {total} group{'s' * (total != 1)} passed"
+    names = ", ".join(f"`{n}`" for n in failed)
+    return f"❌ promtool: {len(failed)} of {total} group{'s' * (total != 1)} failed ({names})"
 
 
 # --- git -------------------------------------------------------------------
@@ -222,12 +293,30 @@ def main(argv: list[str] | None = None) -> int:
         default="{name}",
         help="Image link, with {name} for the file name (default: relative links)",
     )
+    parser.add_argument(
+        "--promtool",
+        default="",
+        help="promtool binary: test each head file and mark checks passed or failed",
+    )
     parser.add_argument("--heading", default="Promtest diagrams")
     parser.add_argument("--footer", default="")
     args = parser.parse_args(argv)
 
     patterns = [p.strip() for p in re.split(r"[\n,]", args.paths) if p.strip()]
-    reports = build_reports(changed_yaml(args.base, args.head, patterns), args.out, args.format)
+    changes = changed_yaml(args.base, args.head, patterns)
+    if args.promtool:
+        # promtool reads rule_files from disk, so test a checkout of the head revision.
+        with tempfile.TemporaryDirectory(prefix="tlv-head-") as tmp:
+            tree = Path(tmp) / "head"
+            _git("worktree", "add", "--quiet", "--detach", str(tree), args.head)
+            try:
+                reports = build_reports(
+                    changes, args.out, args.format, promtool=args.promtool, root=tree
+                )
+            finally:
+                _git("worktree", "remove", "--force", str(tree))
+    else:
+        reports = build_reports(changes, args.out, args.format)
     md = report_markdown(reports, args.url_template, heading=args.heading, footer=args.footer)
     (args.out / "report.md").write_text(md, encoding="utf-8")
     images = sum(len(r.head) + len(r.base) for r in reports)

@@ -238,6 +238,14 @@ Example usage:
         ),
     )
     parser.add_argument(
+        "--promtool",
+        metavar="PATH",
+        help=(
+            "With --promtest (timeline style, a file not stdin): run 'PATH test rules' on the "
+            "file and mark each check passed or failed"
+        ),
+    )
+    parser.add_argument(
         "--promtest-label-layout",
         choices=("readable", "legacy", "compact"),
         default="readable",
@@ -305,6 +313,13 @@ Example usage:
         parser.error("--event-log cannot be combined with --promtest")
     if args.raw_log_format and not args.event_log:
         parser.error("--raw-log-format requires --event-log")
+    if args.promtool:
+        if not args.promtest:
+            parser.error("--promtool requires --promtest")
+        if args.promtest_style != "timeline":
+            parser.error("--promtool needs --promtest-style timeline")
+        if args.csv_file in (None, "-"):
+            parser.error("--promtool needs a test file, not stdin")
     if args.promtest_break_gap_minutes is not None:
         if not args.promtest:
             parser.error("--promtest-break-gap requires --promtest")
@@ -879,6 +894,14 @@ def _run_promtest(args):
     if args.output_dir:
         os.makedirs(args.output_dir, exist_ok=True)
 
+    promtool_result = None
+    if getattr(args, "promtool", None):
+        from timelineviz.promtest_promtool import run_promtool
+
+        promtool_result = run_promtool(args.promtool, args.csv_file)
+        if promtool_result.error:
+            print(f"Warning: {promtool_result.error}", file=sys.stderr)
+
     try:
         results = plot_promtest(
             groups,
@@ -893,6 +916,7 @@ def _run_promtest(args):
             break_gap_minutes=args.promtest_break_gap_minutes,
             label_layout=args.promtest_label_layout,
             style=getattr(args, "promtest_style", "timeline"),
+            promtool_result=promtool_result,
         )
         print(f"Successfully visualised {len(results)} test group(s).")
         return 0

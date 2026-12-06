@@ -1,6 +1,7 @@
 """Promtest diagrams for a change: file detection, rendering, Markdown and git."""
 
 import subprocess
+import sys
 
 import pytest
 
@@ -154,3 +155,29 @@ def test_main_writes_report(repo, tmp_path, capsys):
     assert "](imgs/rules-a_test.yml__head__0.png)" in md
     assert len(list(out.glob("*.png"))) == 3  # a: head + base, new: head
     assert "3 promtool test file(s), 3 image(s)" in capsys.readouterr().out
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="fake promtool is a script")
+def test_main_with_promtool_tests_head_in_a_worktree(repo, tmp_path):
+    log = tmp_path / "calls.txt"
+    fake = tmp_path / "promtool"
+    fake.write_text(
+        f"#!{sys.executable}\n"
+        "import os, sys\n"
+        "out = next(a.split('=', 1)[1] for a in sys.argv if a.startswith('--junit='))\n"
+        f"open({str(log)!r}, 'a').write(os.getcwd() + ' ' + sys.argv[-1] + '\\n')\n"
+        "open(out, 'w').write('<testsuites><testsuite name=\"t\">"
+        '<testcase name="high_errors"/></testsuite></testsuites>\')\n',
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    out = tmp_path / "out"
+    assert main(["--base", "main", "--out", str(out), "--promtool", str(fake)]) == 0
+    md = (out / "report.md").read_text()
+    assert "✅ promtool passes on all of them." in md
+    assert md.count("✅ promtool: 1 group passed") == 2
+    calls = log.read_text().splitlines()
+    assert sorted(c.split()[1] for c in calls) == ["rules/a_test.yml", "rules/new_test.yaml"]
+    assert all("tlv-head-" in c for c in calls)  # run in the head worktree
+    worktrees = subprocess.run(["git", "worktree", "list"], capture_output=True, text=True)
+    assert len(worktrees.stdout.splitlines()) == 1  # and it was removed
