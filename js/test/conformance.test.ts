@@ -61,7 +61,7 @@ function compare(a: Layout, e: Layout) {
 
 describe("conformance cases", () => {
   it("finds the cases", () => {
-    expect(files.length).toBeGreaterThanOrEqual(11);
+    expect(files.length).toBeGreaterThanOrEqual(12);
   });
 
   for (const file of files) {
@@ -75,6 +75,7 @@ describe("conformance cases", () => {
         widthPt: o.width_pt,
         gutterPt: o.gutter_pt,
         varyingHeight: o.varying_height,
+        anchorsMs: o.anchors_ms ?? null,
         measure: fixedMeasure(c.measure.char_width_pt),
       });
       compare(layout, c.expected);

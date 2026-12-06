@@ -895,6 +895,8 @@ def _add_promtest_column_slashes(fig, bottom_axes_row, slash_color: str) -> None
 # Main plot function
 # ---------------------------------------------------------------------------
 
+PROMTEST_STYLES = ("timeline", "classic")
+
 PROMTEST_COLOR_SCHEME = {
     "series_colors": [
         "#0046be",
@@ -1228,6 +1230,7 @@ def plot_promtest(
     break_gap_minutes=None,
     label_layout="readable",
     max_ticks: int = 12,
+    style="timeline",
 ):
     """Visualise parsed promtool test groups.
 
@@ -1260,12 +1263,33 @@ def plot_promtest(
         ``'compact'`` (smaller fonts and shorter strings, same packing),
         or ``'legacy'`` (original placement).
 
+    style : {'timeline', 'classic'}, default ``'timeline'``
+        ``'timeline'``: series strips over collision-free check lanes on the
+        shared layout engine, with breaks on by default (see
+        :mod:`timelineviz.promtest_timeline`; ``label_layout``, ``max_ticks``
+        and ``color_scheme`` do not apply). ``'classic'``: the original
+        renderer, kept for one release.
+
     Returns
     -------
     list[tuple[plt.Figure, list[plt.Axes]]]
         One (fig, axes) pair per TestGroup. Axes are listed row-major when
         multiple time columns exist (series rows, then columns left-to-right).
     """
+    if style not in PROMTEST_STYLES:
+        raise ValueError(f"style must be one of {PROMTEST_STYLES}, not {style!r}")
+    if style == "timeline":
+        from timelineviz.promtest_timeline import plot_promtest_timeline
+
+        return plot_promtest_timeline(
+            groups,
+            figsize=figsize,
+            show_plot=show_plot,
+            output_file=output_file,
+            dpi=dpi,
+            title=title,
+            break_gap_minutes=break_gap_minutes,
+        )
     if break_gap_minutes is not None and break_gap_minutes <= 0:
         raise ValueError("break_gap_minutes must be positive when set")
     _promtest_label_layout_validate(label_layout)

@@ -3,6 +3,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -30,8 +31,12 @@ from timelineviz.promtest import (
     parse_duration,
     parse_promtest_file,
     parse_promtest_string,
-    plot_promtest,
 )
+from timelineviz.promtest import plot_promtest as _plot_promtest
+
+# These tests cover the classic renderer; test_promtest_timeline.py covers the
+# default ("timeline") style.
+plot_promtest = partial(_plot_promtest, style="classic")
 
 # -----------------------------------------------------------------------
 # parse_duration

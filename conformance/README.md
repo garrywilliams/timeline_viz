@@ -35,7 +35,7 @@ Python: `timeline_from_json()` / `timeline_to_json()`. CLI: `timelineviz events.
 | `height_pt` | Height of all lanes stacked (no title or axis band) |
 | `threshold_ms` | Gap that splits panels, or `null` for none |
 | `lanes[]` | Top to bottom. `top_pt` and `baseline_pt` (the lane's line) are measured **down from the top**, as in SVG. `above_pt` / `below_pt` are the label space each side of the line |
-| `panels[]` | Continuous time segments, left to right: `x_lo`/`x_hi` (ms), `left_pt`/`width_pt`, and the indices of their `events` |
+| `panels[]` | Continuous time segments, left to right: `x_lo`/`x_hi` (ms), `left_pt`/`width_pt`, and the indices of their `events` (empty for a panel that holds only anchors) |
 | `breaks[]` | Between panel `after_panel` and the next: `gap_ms` skipped |
 | `events[]` | Every event in time order, with `index`, normalised `time`, `label`, `lane` and its `x` |
 | `labels[]` | One box per event: `event` index, `lane` index, `side` (`above`/`below`), `level` (track, 0 nearest the line), `box_lo`/`box_hi` (ms), `offset_pt` (line to the box's near edge), `width_pt`, `height_pt`, and `fallback` |
@@ -64,7 +64,7 @@ Implementations must use the same arithmetic as the reference: `days = ms / 8640
 [`cases/*.json`](cases) each hold:
 
 - `events`: an events document;
-- `options`: `align`, `threshold_ms`, `width_pt`, `gutter_pt`, `varying_height`;
+- `options`: `align`, `threshold_ms`, `width_pt`, `gutter_pt`, `varying_height`, and optionally `anchors_ms`: positions in x units that must stay visible without a label (e.g. where a plotted value changes). Anchors take part in splitting panels and in each panel's `x_lo`/`x_hi`; a panel may hold only anchors, and then its `events` is empty. Python: `layout_to_json(anchors_ms=...)`; TypeScript: `computeLayout({anchorsMs})`;
 - `measure`: `{"kind": "fixed", "char_width_pt": 5.4}`. Every character of a line is 5.4pt wide, so no fonts are involved. A line's width is its number of Unicode code points × 5.4;
 - `expected`: the layout document.
 

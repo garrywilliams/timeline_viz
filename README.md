@@ -330,7 +330,7 @@ groups = parse_promtest_file("examples/promtest_label_minimal.yml")
 plot_promtest(groups, output_file="promtest_timeline.png")
 ```
 
-![Promtest example: interval-packed callouts](https://raw.githubusercontent.com/garrywilliams/timeline_viz/main/images/promtest_label_multi.png)
+![Promtest example: series strip with expected samples over collision-free check lanes](https://raw.githubusercontent.com/garrywilliams/timeline_viz/main/images/promtest_label_multi.png)
 
 Charts are self-documenting — each subplot shows the metric name and raw notation, value labels appear at transition points, eval/alert vertical lines are labelled, and a legend strip at the bottom explains all marker types.
 
@@ -352,15 +352,15 @@ Both formats are converted into the same `Timeline` model, then drawn in three s
 
 ### Promtest Timelines
 
-Prometheus test files define metric series as values over discrete time steps (e.g. one value per minute). The library:
+Prometheus test files define metric series as values over discrete time steps (e.g. one value per minute), then check expressions and alerts at chosen times. The library:
 
 1. Parses the YAML and **expands the compact notation** (`1+2x5` → `1, 3, 5, 7, 9, 11`)
-2. Plots each `input_series` as a **step chart** on its own subplot
-3. Draws **vertical markers** at `eval_time` checkpoints
-4. Shows **alert check points** with firing/pending status
-5. Labels the x-axis with **relative time offsets** (`0s`, `1m`, `2m`, …)
+2. Draws each `input_series` as a **compact step chart**, labelled where the value changes
+3. Puts every check in a lane (`PromQL` for expressions, one per alert name), placed by the **same collision-free layout** as the CSV timelines, with a guide up through the series
+4. Shows **expected samples as diamonds** on the series they describe, and alerts as expected to fire (red) or not (grey)
+5. **Folds quiet stretches into labelled breaks** (`+43m`) on a relative time axis, never hiding a value change
 
-Optional **`break_gap_minutes`** / CLI **`--promtest-break-gap`**: when gaps between anchors (`0`, series end, each eval/alert time) exceed that many minutes, the chart splits into **multiple horizontal panels** with slash markers—same idea as CSV **`threshold_days`** breaks. See [PROMTEST.md](https://github.com/garrywilliams/timeline_viz/blob/main/PROMTEST.md) and [`examples/promtest_time_breaks.yml`](https://github.com/garrywilliams/timeline_viz/blob/main/examples/promtest_time_breaks.yml).
+`--promtest-break-gap` / `break_gap_minutes` sets the break threshold (default: ten intervals; `inf` turns breaks off). `--promtest-style classic` keeps the original chart for now. See [PROMTEST.md](https://github.com/garrywilliams/timeline_viz/blob/main/PROMTEST.md).
 
 ## From chart output to executive summaries
 
@@ -417,10 +417,12 @@ timelineviz examples/order_fulfilment.csv --id-column order_id --entity-name Ord
 
 | Parameter | Description |
 |-----------|-------------|
-| `figsize` | Figure dimensions `(width, height)` in inches |
+| `figsize` | `(width, height)` in inches. Default: 12in wide, height follows from the rows |
 | `title` | Custom figure title |
-| `color_scheme` | Override colours (see [PROMTEST.md](https://github.com/garrywilliams/timeline_viz/blob/main/PROMTEST.md#colour-scheme)) |
-| `output_file` | Save to PNG |
+| `break_gap_minutes` | Fold quiet gaps longer than this into breaks. Default: ten intervals (`float("inf")`: none) |
+| `style` | `"timeline"` (default) or `"classic"` (CLI `--promtest-style`) |
+| `color_scheme` / `label_layout` | Classic style only (see [PROMTEST.md](https://github.com/garrywilliams/timeline_viz/blob/main/PROMTEST.md#colour-scheme)) |
+| `output_file` | Save path; the extension picks PNG/SVG/PDF. Several groups save as `name_0.png`, `name_1.png`, ... |
 | `dpi` | Resolution (default 150) |
 
 ## License

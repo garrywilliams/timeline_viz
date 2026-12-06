@@ -1,0 +1,171 @@
+{
+ "name": "anchors_unlabelled",
+ "description": "Unlabelled anchors take part in breaks and panel ranges; one panel holds only an anchor",
+ "measure": {
+  "kind": "fixed",
+  "char_width_pt": 5.4
+ },
+ "events": {
+  "version": 1,
+  "title": "Anchors without labels",
+  "events": [
+   {
+    "time": "2024-01-01T00:05:00Z",
+    "label": "check at 5m",
+    "lane": "Checks"
+   },
+   {
+    "time": "2024-01-01T00:52:00Z",
+    "label": "check at 52m",
+    "lane": "Checks"
+   },
+   {
+    "time": "2024-01-01T00:52:00Z",
+    "label": "alert fires",
+    "lane": "Alerts"
+   }
+  ]
+ },
+ "options": {
+  "align": "absolute",
+  "threshold_ms": 600000,
+  "width_pt": 720,
+  "gutter_pt": 50,
+  "varying_height": false,
+  "anchors_ms": [
+   1704067200000,
+   1704068940000,
+   1704069060000,
+   1704070200000,
+   1704070440000
+  ]
+ },
+ "expected": {
+  "version": 1,
+  "title": "Anchors without labels",
+  "align": "absolute",
+  "units": {
+   "x": "ms",
+   "size": "pt"
+  },
+  "width_pt": 720.0,
+  "gutter_pt": 50.0,
+  "height_pt": 167.6,
+  "threshold_ms": 600000.0,
+  "lanes": [
+   {
+    "name": "Checks",
+    "top_pt": 0.0,
+    "baseline_pt": 51.8,
+    "above_pt": 51.8,
+    "below_pt": 32.0
+   },
+   {
+    "name": "Alerts",
+    "top_pt": 83.8,
+    "baseline_pt": 135.6,
+    "above_pt": 51.8,
+    "below_pt": 32.0
+   }
+  ],
+  "panels": [
+   {
+    "x_lo": 1704067182000.0,
+    "x_hi": 1704067518000.0,
+    "left_pt": 71.6,
+    "width_pt": 228.041,
+    "events": [
+     0
+    ]
+   },
+   {
+    "x_lo": 1704068932800.0,
+    "x_hi": 1704069067200.0,
+    "left_pt": 350.041,
+    "width_pt": 51.915,
+    "events": []
+   },
+   {
+    "x_lo": 1704070185600.0,
+    "x_hi": 1704070454400.0,
+    "left_pt": 452.356,
+    "width_pt": 246.044,
+    "events": [
+     1,
+     2
+    ]
+   }
+  ],
+  "breaks": [
+   {
+    "after_panel": 0,
+    "gap_ms": 1440000.0
+   },
+   {
+    "after_panel": 1,
+    "gap_ms": 1140000.0
+   }
+  ],
+  "events": [
+   {
+    "index": 0,
+    "time": "2024-01-01T00:05:00Z",
+    "label": "check at 5m",
+    "lane": "Checks",
+    "x": 1704067500000
+   },
+   {
+    "index": 1,
+    "time": "2024-01-01T00:52:00Z",
+    "label": "check at 52m",
+    "lane": "Checks",
+    "x": 1704070320000
+   },
+   {
+    "index": 2,
+    "time": "2024-01-01T00:52:00Z",
+    "label": "alert fires",
+    "lane": "Alerts",
+    "x": 1704070320000
+   }
+  ],
+  "labels": [
+   {
+    "event": 0,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1704067417218.071,
+    "box_hi": 1704067518000.0,
+    "offset_pt": 26.0,
+    "width_pt": 68.4,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 1,
+    "lane": 0,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1704070279687.229,
+    "box_hi": 1704070360312.772,
+    "offset_pt": 26.0,
+    "width_pt": 73.8,
+    "height_pt": 19.8,
+    "fallback": false
+   },
+   {
+    "event": 2,
+    "lane": 1,
+    "side": "above",
+    "level": 0,
+    "box_lo": 1704070282636.943,
+    "box_hi": 1704070357363.057,
+    "offset_pt": 26.0,
+    "width_pt": 68.4,
+    "height_pt": 19.8,
+    "fallback": false
+   }
+  ]
+ }
+}

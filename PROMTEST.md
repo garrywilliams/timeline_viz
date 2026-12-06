@@ -4,13 +4,17 @@ Visualise [promtool unit-test](https://prometheus.io/docs/prometheus/latest/conf
 
 ## Overview
 
-A promtool test file defines metric series as values over discrete time steps and then asserts the results of PromQL expressions or alerting rules at specific points. This module parses those files and produces a multi-panel chart:
+A promtool test file defines metric series as values over discrete time steps and then asserts the results of PromQL expressions or alerting rules at specific points. Each test group becomes one figure, read top to bottom:
 
-- **One subplot per `input_series`** — step plot of metric values over relative time
-- **Vertical dashed lines** at `eval_time` checkpoints (red for expression tests, dotted for alert checks)
-- **Alert status markers** — diamonds for FIRING, circles for pending
-- **Gap and stale indicators** — hollow squares for missing samples (`_`), × marks for `stale`
-- **Relative x-axis** — labels like `0s`, `1m`, `2m` rather than real timestamps
+- **Series strips.** Each `input_series` is a compact step chart. A value holds until the next sample, and values are labelled only where they change. A constant series gets a short strip. The value range sits in the left margin.
+- **Expected samples on the data.** When a `promql_expr_test` expects a sample that still carries a series' metric name (a selector, possibly filtered by a comparison such as `errors > 1`), the expected value appears as a hollow diamond on that series at `eval_time`. You can see at a glance whether the input supports the expectation. Functions and aggregations (`rate()`, `sum()`) drop the metric name and put the result on a different scale, so they get no diamond.
+- **Check lanes.** A `PromQL` lane holds expression checks (`errors > 1` / `@12m → 5`), and each alert name gets its own lane: red for "expected to fire" (with the first alert's labels), grey and hollow for "no alerts". The labels are placed by the same layout engine as the CSV timelines and the JavaScript package, so they never overlap and stay inside the chart. A dotted guide runs from each check up through the series strips.
+- **One time axis with breaks.** Long stretches where no series changes and nothing is checked fold into labelled breaks (`+43m`). The times where a series changes value are kept visible, so a break never hides a step.
+- **Gaps and stale samples.** Missing samples (`_`) break the line, and `stale` samples get a × at the bottom of the strip.
+
+![Multi checkpoints: series strip, expected samples and check lanes](images/promtest_label_multi.png)
+
+![Dense demo: two series, expression and alert checks](images/promtest_label_readable.png)
 
 ## Usage
 
@@ -20,22 +24,31 @@ A promtool test file defines metric series as values over discrete time steps an
 # Display interactively (use any promtool unit-test YAML; this repo ships examples under examples/)
 timelineviz examples/promtest_label_minimal.yml --promtest
 
-# Save to file without displaying
+# Save to a directory without displaying (writes promtest.png; --format svg for SVG)
 timelineviz examples/promtest_label_minimal.yml --promtest --output-dir images --no-show
 
-# Custom size and resolution
-timelineviz examples/promtest_label_minimal.yml --promtest --figsize 18,10 --dpi 300
-
-# Split the chart when eval/alert times are far apart (like CSV long-gap breaks)
-timelineviz examples/promtest_time_breaks.yml --promtest --promtest-break-gap 40 \
-  --output-dir images --no-show
+# Custom size and resolution (height follows from the rows unless both are given)
+timelineviz examples/promtest_label_minimal.yml --promtest --figsize 16,9 --dpi 300
 ```
 
-Anchors for breaks are **`0`**, the **end of the series timeline**, and **every** `eval_time` / alert `eval_time`. If the gap between two consecutive anchors (in minutes) is greater than `--promtest-break-gap`, the figure uses **multiple horizontal panels** with slash markers between them, similar to wide-format CSV timelines and `threshold_days`.
+### Breaks
 
-Within each column, subplots **share the same x scale** and use the **same duration tick formatter**; only the **bottom** row shows x tick labels so upper panels stay uncluttered. X-axis ticks are **not placed at negative minutes** (padding can extend the axis left of 0, but labels stay at `0s`, `1m`, …).
+By default, gaps longer than **ten evaluation intervals** with no value change and no check fold into a break. `--promtest-break-gap MINUTES` (`break_gap_minutes=`) sets the threshold, and `inf` keeps one continuous axis:
 
-### Label overlap (`--promtest-label-layout`)
+```bash
+timelineviz examples/promtest_time_breaks.yml --promtest --promtest-break-gap 20 --no-show -o images
+timelineviz examples/promtest_time_breaks.yml --promtest --promtest-break-gap inf --no-show -o images
+```
+
+The times that stay visible are each series' first and last two samples, both sides of every value change, and one interval either side of every check.
+
+### Classic style
+
+The original renderer is still available for one release with `--promtest-style classic` (`style="classic"`). It draws one full-height subplot per series, with eval and alert callouts packed above them, and breaks are off unless you ask for them.
+
+#### Label overlap (`--promtest-label-layout`)
+
+These options apply to the classic style only (`--promtest-style classic`).
 
 Dense tests often stack eval lines, value callouts, and alert text in the same region. Use:
 
@@ -46,14 +59,14 @@ Dense tests often stack eval lines, value callouts, and alert text in the same r
 | **`legacy`** | Original placement (matches older releases). |
 
 ```bash
-timelineviz examples/promtest_label_demo.yml --promtest --promtest-label-layout compact --no-show
+timelineviz examples/promtest_label_demo.yml --promtest --promtest-style classic --promtest-label-layout compact --no-show
 ```
 
 To compare layouts on the same fixture, use `examples/promtest_label_demo.yml` (several eval and alert times in a short window):
 
 ```bash
 for layout in readable legacy compact; do
-  timelineviz examples/promtest_label_demo.yml --promtest --no-show -o "images/_tmp_$layout" \
+  timelineviz examples/promtest_label_demo.yml --promtest --promtest-style classic --no-show -o "images/_tmp_$layout" \
     --promtest-label-layout "$layout"
   cp "images/_tmp_$layout/promtest.png" "images/promtest_label_${layout}.png"
 done
@@ -63,29 +76,18 @@ rm -rf images/_tmp_*
 For a **minimal** chart with only two checkpoints (one expression eval and one alert), use `examples/promtest_label_minimal.yml`:
 
 ```bash
-timelineviz examples/promtest_label_minimal.yml --promtest --no-show -o images/_minimal \
+timelineviz examples/promtest_label_minimal.yml --promtest --promtest-style classic --no-show -o images/_minimal \
   --promtest-label-layout readable
 ```
 
 For **several** mixed eval/alert times on one series (stacking stress test without the full dense demo), use `examples/promtest_label_multi.yml`:
 
 ```bash
-timelineviz examples/promtest_label_multi.yml --promtest --no-show -o images/_multi \
+timelineviz examples/promtest_label_multi.yml --promtest --promtest-style classic --no-show -o images/_multi \
   --promtest-label-layout readable
 ```
 
-Checked-in screenshots (default **`readable`** layout) under `images/`:
-
-| Fixture | File |
-|--------|------|
-| Multi (stacking stress) | [`images/promtest_label_multi.png`](images/promtest_label_multi.png) |
-| Dense demo | [`images/promtest_label_readable.png`](images/promtest_label_readable.png) |
-
-![Multi: interval-packed callouts](images/promtest_label_multi.png)
-
-![Dense demo: readable layout](images/promtest_label_readable.png)
-
-Use the `for layout in …` loop above to render **`legacy`** or **`compact`** locally; other fixtures (e.g. `promtest_label_minimal.yml`) are documented by command only—save with `--output-dir` / `-o` if you want PNGs.
+The checked-in screenshots under `images/` show the timeline style, except [`images/promtest_callout_packing_compact.png`](images/promtest_callout_packing_compact.png), which shows the classic `compact` layout. Use the `for layout in …` loop above to render the classic layouts locally.
 
 ### Python API
 
@@ -114,11 +116,11 @@ tests:
 groups = parse_promtest_string(yaml_str)
 plot_promtest(groups)
 
-# Optional: break the x-axis across long idle gaps (minutes between anchors)
-plot_promtest(groups, break_gap_minutes=60)
+# Fold quiet stretches longer than 30 minutes (default: ten intervals); inf: never
+plot_promtest(groups, break_gap_minutes=30)
 
-# Optional: reduce overlapping labels
-plot_promtest(groups, label_layout="compact")
+# The original renderer
+plot_promtest(groups, style="classic", label_layout="compact")
 ```
 
 ### Jupyter Notebook
@@ -297,14 +299,20 @@ plot_promtest(
     output_file=None,  # save PNG path
     dpi=150,  # resolution
     title=None,  # custom figure title
-    color_scheme=None,  # override PROMTEST_COLOR_SCHEME keys
+    break_gap_minutes=None,  # fold quiet gaps longer than this; default ten intervals
+    style="timeline",  # or "classic"
+    color_scheme=None,  # classic only: override PROMTEST_COLOR_SCHEME keys
+    label_layout="readable",  # classic only
 )
 # Returns list[(matplotlib.Figure, list[matplotlib.Axes])]
+
+# The model behind the timeline style, for other renderers:
+from timelineviz.promtest_timeline import promtest_anchors, promtest_checks
 ```
 
 ### Colour Scheme
 
-Override any of these keys via the `color_scheme` parameter:
+Classic style only. Override any of these keys via the `color_scheme` parameter:
 
 ```python
 {
@@ -332,6 +340,7 @@ Override any of these keys via the `color_scheme` parameter:
 ## Limitations
 
 - **No PromQL evaluation** — the chart shows raw input series and where checks happen, but does not compute derived expressions like `rate()` or `avg()`.
-- **Alert state transitions are not computed** — we show whether `exp_alerts` is populated (FIRING) or empty (pending) at each `eval_time`, but we don't simulate the `for` duration logic.
+- **Alert state transitions are not computed** — we show whether `exp_alerts` is populated (expected to fire) or empty at each `eval_time`, but we don't simulate the `for` duration logic.
+- **Pass or fail is not shown** — the chart shows what each test expects, not whether promtool agrees; run `promtool test rules` for that.
 - **Native histogram notation** is not yet supported — histogram-valued series will raise a parse error.
 - **One figure per test group** — if your YAML has several `tests:` entries, each gets a separate figure.

@@ -321,6 +321,7 @@ def compute_layout(
     lanes: Sequence | None = None,
     lane_order: Sequence | None = None,
     gutter_in: float = 0.0,
+    anchors: Sequence[float] | None = None,
 ) -> TimelineLayout:
     """Lay out a whole timeline: panels, lanes, label boxes and figure size.
 
@@ -345,6 +346,12 @@ def compute_layout(
         Lane keys top to bottom. Defaults to first-appearance order.
     gutter_in : float
         Extra left margin (inches), e.g. for lane names.
+    anchors : sequence of float, optional
+        Extra positions (same units as ``dates_num``) that must stay visible
+        but have no label, such as the times a plotted value changes. They
+        take part in splitting the timeline into panels and in each panel's
+        x range; a panel may hold only anchors. Panel ``indices`` list events
+        only.
     """
     dates = np.asarray(dates_num, dtype=float)
     n_events = len(dates)
@@ -355,9 +362,12 @@ def compute_layout(
     if missing:
         raise ValueError(f"lane_order is missing lanes: {missing}")
 
-    by_time = sorted(range(n_events), key=lambda i: dates[i])
-    clusters, sorted_idx = find_clusters(dates[by_time], threshold_days)
-    cluster_indices = [[by_time[k] for k in idx] for idx in sorted_idx]
+    # Anchors join the clustering as positions n_events, n_events + 1, ...
+    extra = np.asarray(anchors if anchors is not None else [], dtype=float)
+    positions = np.concatenate([dates, extra])
+    by_time = sorted(range(len(positions)), key=lambda i: positions[i])
+    clusters, sorted_idx = find_clusters(positions[by_time], threshold_days)
+    cluster_indices = [[by_time[k] for k in idx if by_time[k] < n_events] for idx in sorted_idx]
     sizes = [label_box_size(t, measure) for t in label_texts]
 
     n = len(clusters)
@@ -368,7 +378,7 @@ def compute_layout(
         per_lane = {}
         for i in idx:
             per_lane.setdefault(lane_keys[i], []).append(sizes[i][0])
-        needs.append(max(max(sum(w) / 2.0, max(w)) for w in per_lane.values()))
+        needs.append(max((max(sum(w) / 2.0, max(w)) for w in per_lane.values()), default=0.0))
     # Panels never exceed the requested width: when the minimum panel width
     # does not fit, the minimum shrinks to an equal share.
     min_in = min(MIN_PANEL_IN, available / n) if available > 0 else MIN_PANEL_IN

@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Callable
+from typing import Callable, Sequence
 
 import pandas as pd
 
@@ -136,6 +136,7 @@ def layout_to_json(
     gutter_in: float = 0.0,
     varying_height: bool = False,
     measure: Callable[[str], float] | None = None,
+    anchors_ms: Sequence[float] | None = None,
 ) -> dict:
     """Lay out a timeline and return the layout document.
 
@@ -160,6 +161,11 @@ def layout_to_json(
     measure : callable, optional
         ``measure(line) -> width in points``. Defaults to matplotlib's text
         metrics; :func:`fixed_measure` gives font-independent results.
+    anchors_ms : sequence of float, optional
+        Positions in the layout's x units (epoch ms, or ms since lane start
+        with ``align='start'``) that must stay visible without a label, e.g.
+        where a plotted value changes. They take part in breaks and panel
+        ranges.
 
     Box sizes come from each event's ``label`` (newlines make extra lines).
     """
@@ -191,6 +197,7 @@ def layout_to_json(
         lanes=timeline.lanes,
         lane_order=order,
         gutter_in=gutter_in,
+        anchors=None if anchors_ms is None else [t / MS_PER_DAY for t in anchors_ms],
     )
     total = layout.total_height_pt
 

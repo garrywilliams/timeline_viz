@@ -102,6 +102,20 @@ def case_inputs() -> list[dict]:
         title="Narrow chart, wide labels",
     )
 
+    # Two checks far apart; the anchors (where a plotted value changes) keep
+    # 50m visible and add a panel at 29-31m that has no labelled event.
+    t0 = pd.Timestamp("2024-01-01T00:00:00")
+    checks = Timeline(
+        [
+            Event(t0 + pd.Timedelta(minutes=5), "check at 5m", "Checks"),
+            Event(t0 + pd.Timedelta(minutes=52), "check at 52m", "Checks"),
+            Event(t0 + pd.Timedelta(minutes=52), "alert fires", "Alerts"),
+        ],
+        title="Anchors without labels",
+    )
+    t0_ms = int(t0.tz_localize("UTC").value // 1_000_000)
+    anchors = [t0_ms + m * 60_000 for m in (0, 29, 31, 50, 54)]
+
     def opts(**kw):
         base = {
             "align": "absolute",
@@ -179,6 +193,12 @@ def case_inputs() -> list[dict]:
             "events": _events(narrow),
             "options": opts(width_pt=240, gutter_pt=60, threshold_ms=12 * 3_600_000),
         },
+        {
+            "name": "anchors_unlabelled",
+            "description": "Unlabelled anchors take part in breaks and panel ranges; one panel holds only an anchor",
+            "events": _events(checks),
+            "options": opts(width_pt=720, gutter_pt=50, threshold_ms=600_000, anchors_ms=anchors),
+        },
     ]
 
 
@@ -192,6 +212,7 @@ def expected_layout(case: dict) -> dict:
         gutter_in=o["gutter_pt"] / 72,
         varying_height=o["varying_height"],
         measure=fixed_measure(),
+        anchors_ms=o.get("anchors_ms"),
     )
 
 

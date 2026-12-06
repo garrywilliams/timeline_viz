@@ -57,6 +57,13 @@ export interface LayoutOptions {
    * Not part of the Python contract. Default: everything.
    */
   xRange?: readonly [number, number] | null;
+  /**
+   * Positions in x units (as `xRange`) that must stay visible but have no
+   * label, such as the times a plotted value changes. They take part in
+   * splitting the timeline into panels and in each panel's x range; a panel
+   * may hold only anchors. Panel `events` list events only.
+   */
+  anchorsMs?: readonly number[] | null;
 }
 
 interface Placement {
@@ -260,14 +267,21 @@ export function computeLayout(input: EventsDocument | TimelineEvent[], options: 
   const dates = ms.map((t) => t / MS_PER_DAY);
   const n = events.length;
   const range = options.xRange ? normaliseRange(options.xRange) : null;
-  const visible = [...Array(n).keys()].filter((i) => !range || (ms[i] >= range[0] && ms[i] <= range[1]));
+  // Anchors join the clustering as positions n, n + 1, ...
+  const anchorDays = (options.anchorsMs ?? []).map((t) => t / MS_PER_DAY);
+  const positions = [...dates, ...anchorDays];
+  const visible = [...Array(positions.length).keys()].filter(
+    (i) => !range || (positions[i] * MS_PER_DAY >= range[0] && positions[i] * MS_PER_DAY <= range[1]),
+  );
 
-  const byTime = visible.sort((a, b) => dates[a] - dates[b]);
-  const sortedDates = byTime.map((i) => dates[i]);
+  // Stable sort, so ties keep events before anchors (as Python's sorted()).
+  const byTime = visible.sort((a, b) => positions[a] - positions[b] || a - b);
+  const sortedDates = byTime.map((i) => positions[i]);
   const sortedIdx = findClusters(sortedDates, thresholdDays);
   const clusters = sortedIdx.map((idx) => idx.map((k) => sortedDates[k]));
-  const clusterIndices = sortedIdx.map((idx) => idx.map((k) => byTime[k]));
-  if (range && !clusters.length) {
+  const clusterIndices = sortedIdx.map((idx) => idx.map((k) => byTime[k]).filter((i) => i < n));
+  const emptyView = range != null && !clusters.length;
+  if (emptyView) {
     // Nothing in view: one empty panel over the whole range.
     clusters.push([range[0] / MS_PER_DAY, range[1] / MS_PER_DAY]);
     clusterIndices.push([]);
@@ -297,7 +311,7 @@ export function computeLayout(input: EventsDocument | TimelineEvent[], options: 
   clusters.forEach((cluster, c) => {
     const idx = clusterIndices[c];
     const wIn = widthsIn[c];
-    let [xLo, xHi] = idx.length ? panelXRange(cluster) : [cluster[0], cluster[cluster.length - 1]];
+    let [xLo, xHi] = emptyView ? [cluster[0], cluster[1]] : panelXRange(cluster);
     if (range && c === 0) xLo = range[0] / MS_PER_DAY;
     if (range && c === nPanels - 1) xHi = range[1] / MS_PER_DAY;
     panels.push({ indices: idx, x_lo: xLo, x_hi: xHi, left_in: left, width_in: wIn });
