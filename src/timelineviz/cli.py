@@ -222,13 +222,26 @@ Example usage:
         type=float,
         default=None,
         metavar="MINUTES",
-        help="With --promtest: split the time axis when gaps between anchors (0, end, eval/alert times) exceed this many minutes",
+        help=(
+            "With --promtest: fold gaps longer than this many minutes (where no series changes "
+            "and nothing is checked) into labelled breaks. Default: ten intervals with the "
+            "timeline style, none with classic. 'inf' keeps one continuous axis"
+        ),
+    )
+    parser.add_argument(
+        "--promtest-style",
+        choices=("timeline", "classic"),
+        default="timeline",
+        help=(
+            "With --promtest: 'timeline' (default) draws series strips over collision-free check "
+            "lanes; 'classic' is the original renderer"
+        ),
     )
     parser.add_argument(
         "--promtest-label-layout",
         choices=("readable", "legacy", "compact"),
         default="readable",
-        help="With --promtest: how to place eval/alert and value labels to reduce overlap (default: readable)",
+        help="With --promtest --promtest-style classic: how to place labels (default: readable)",
     )
 
     parser.add_argument(
@@ -879,6 +892,7 @@ def _run_promtest(args):
             dpi=args.dpi,
             break_gap_minutes=args.promtest_break_gap_minutes,
             label_layout=args.promtest_label_layout,
+            style=getattr(args, "promtest_style", "timeline"),
         )
         print(f"Successfully visualised {len(results)} test group(s).")
         return 0

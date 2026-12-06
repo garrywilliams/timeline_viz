@@ -7,9 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Promtest diagrams redrawn on the shared layout engine** (`style="timeline"`, now the default). Each `input_series` is a compact step strip, labelled where the value changes. Expected samples appear as diamonds on the series they describe. Expression checks and each alert name get a lane, with collision-free labels that stay inside the chart, and a guide up through the series. Quiet stretches fold into labelled breaks by default (ten intervals; `break_gap_minutes` / `--promtest-break-gap` sets the threshold, `inf` turns it off), and a break never hides a value change. Alerts read as expected to fire (red) or not (grey), and series colours avoid red and amber. The original renderer stays available for one release as `style="classic"` / `--promtest-style classic`; `label_layout` and `color_scheme` apply to it only.
+
+### Added
+
+- **Layout anchors:** `compute_layout(anchors=...)`, `layout_to_json(anchors_ms=...)` and, in JavaScript, `computeLayout({anchorsMs})` keep unlabelled positions visible: they take part in breaks and panel ranges, and a panel may hold only anchors. New conformance case `anchors_unlabelled`; the other cases are unchanged.
+- `timelineviz.promtest_timeline.promtest_checks()` / `promtest_anchors()`: the check events and anchors behind the promtest diagram, for other renderers.
+
 ### npm package
 
 - **Zoom in `<Timeline>`** (for 0.2.0): `zoomable` lets you drag across the chart to zoom into a span, then double-click or press "Reset zoom" to zoom out. The zoomed span is laid out again at full width. `range` / `onRangeChange` / `defaultRange` let your app control the zoom. Exports `TimeRange`, `panelAt()` and `rangeFromDrag()`.
+- `computeLayout()` takes `anchorsMs` (see Added above).
 - `computeLayout()` takes `xRange: [lo, hi]` to lay out only the events in that span, with the outer panel edges pinned to it. Every event keeps its index. This is a JavaScript-only option, and layouts without it are unchanged (all conformance cases pass).
 
 ## [1.1.1] - 2026-12-05

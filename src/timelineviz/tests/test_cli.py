@@ -1030,6 +1030,29 @@ def test_main_promtest_with_break_gap(tmp_path):
     assert (out / "promtest.png").is_file()
 
 
+@pytest.mark.parametrize("style", ["timeline", "classic"])
+def test_main_promtest_style(tmp_path, monkeypatch, style):
+    import timelineviz.cli as cli
+
+    seen = {}
+    real = cli.plot_promtest
+
+    def spy(groups, **kw):
+        seen.update(kw)
+        return real(groups, **kw)
+
+    monkeypatch.setattr(cli, "plot_promtest", spy)
+    yml = tmp_path / "t.yml"
+    yml.write_text(
+        "tests:\n  - interval: 1m\n    input_series:\n      - series: s\n        values: '1 2 3'\n"
+    )
+    out = tmp_path / "out"
+    argv = [str(yml), "--promtest", "--promtest-style", style, "-o", str(out), "--no-show"]
+    assert main(argv) == 0
+    assert seen["style"] == style
+    assert (out / "promtest.png").is_file()
+
+
 def test_main_uses_sys_argv_when_args_none(tmp_path, monkeypatch):
     csv_path = tmp_path / "test.csv"
     pd.DataFrame({"timestamp": ["2024-01-01"]}).to_csv(csv_path, index=False)

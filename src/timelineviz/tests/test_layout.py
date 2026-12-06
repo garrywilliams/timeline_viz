@@ -236,3 +236,34 @@ def test_unsorted_positions_keep_their_indices():
     assert sorted(p.index for p in layout.labels) == [0, 1, 2]
     by_index = {p.index: p.x for p in layout.labels}
     assert by_index == {0: 5.0, 1: 1.0, 2: 3.0}
+
+
+def test_compute_layout_anchors_join_clustering_without_labels():
+    from timelineviz.layout import compute_layout
+
+    minute = 1 / 1440
+    events = [5 * minute, 52 * minute]
+    plain = compute_layout(
+        events, ["a", "b"], threshold_days=10 * minute, measure=lambda s: 5.4 * len(s)
+    )
+    assert len(plain.panels) == 2
+    anchored = compute_layout(
+        events,
+        ["a", "b"],
+        threshold_days=10 * minute,
+        measure=lambda s: 5.4 * len(s),
+        anchors=[0.0, 29 * minute, 31 * minute, 50 * minute],
+    )
+    assert [p.indices for p in anchored.panels] == [[0], [], [1]]
+    assert anchored.panels[0].x_lo < 0 < anchored.panels[0].x_hi
+    assert anchored.panels[2].x_lo < 50 * minute
+    assert len(anchored.labels) == 2
+    assert len(anchored.gaps) == 2
+
+
+def test_compute_layout_anchors_only():
+    from timelineviz.layout import compute_layout
+
+    layout = compute_layout([], [], threshold_days=1.0, measure=len, anchors=[0.0, 0.5])
+    assert len(layout.panels) == 1 and layout.panels[0].indices == []
+    assert layout.labels == []

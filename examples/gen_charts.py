@@ -8,9 +8,9 @@ Writes to ``images/``:
 
 - ``promtest_example_1.png``, ``promtest_example_2.png`` — inline YAML demos
 - ``promtest_label_readable.png``, ``promtest_label_multi.png`` — from example fixtures
-- ``promtest_alert_panel_demo.png`` — dense Alert Checks labels (interval packing)
-- ``promtest_callout_packing.png``, ``promtest_callout_packing_compact.png`` — main-axis
-  directional callout packing (``examples/promtest_callout_packing.yml``)
+- ``promtest_alert_panel_demo.png`` — many alert checks in two alert lanes
+- ``promtest_callout_packing.png`` — expression and alert checks close together;
+  ``promtest_callout_packing_compact.png`` — the same in the classic style, for comparison
 - ``event_log_timeline.png`` — long-format log sample (ERROR/WARN only)
 - ``event_log_timeline_breaks.png`` — denser long-format sample with varying-height
   labels and multiple time breaks
@@ -70,7 +70,6 @@ plot_promtest(
     output_file=os.path.join(OUT_DIR, "promtest_example_1.png"),
     title="Example: InstanceDown Alert Test",
     dpi=150,
-    figsize=(14, 8),
 )
 print("Saved promtest_example_1.png")
 
@@ -101,20 +100,17 @@ plot_promtest(
     output_file=os.path.join(OUT_DIR, "promtest_example_2.png"),
     title="Example: Multi-Series with Gaps & Stale Markers",
     dpi=150,
-    figsize=(14, 9),
 )
 print("Saved promtest_example_2.png")
 
-# Label-layout fixtures (readable)
+# Example fixtures
 _demo = parse_promtest_file(os.path.join(EXAMPLES, "promtest_label_demo.yml"))
 plot_promtest(
     _demo,
     show_plot=False,
     output_file=os.path.join(OUT_DIR, "promtest_label_readable.png"),
-    title="Label layout: readable (dense eval + alert callouts)",
+    title="Two series, expression and alert checks",
     dpi=150,
-    figsize=(14, 9),
-    label_layout="readable",
 )
 print("Saved promtest_label_readable.png")
 
@@ -123,10 +119,8 @@ plot_promtest(
     _multi,
     show_plot=False,
     output_file=os.path.join(OUT_DIR, "promtest_label_multi.png"),
-    title="Label layout: readable (multi checkpoints, one series)",
+    title="Several checkpoints on one series",
     dpi=150,
-    figsize=(13, 7),
-    label_layout="readable",
 )
 print("Saved promtest_label_multi.png")
 
@@ -136,10 +130,8 @@ plot_promtest(
     _ap,
     show_plot=False,
     output_file=os.path.join(OUT_DIR, "promtest_alert_panel_demo.png"),
-    title="Alert Checks: packed labels (readable)",
+    title="Many alert checks, two alert names",
     dpi=150,
-    figsize=(14, 6),
-    label_layout="readable",
 )
 print("Saved promtest_alert_panel_demo.png")
 
@@ -148,19 +140,18 @@ plot_promtest(
     _cp,
     show_plot=False,
     output_file=os.path.join(OUT_DIR, "promtest_callout_packing.png"),
-    title="Main-axis callouts: directional packing (readable)",
+    title="Expression and alert checks close together",
     dpi=150,
-    figsize=(14, 7),
-    label_layout="readable",
 )
 print("Saved promtest_callout_packing.png")
 plot_promtest(
     _cp,
     show_plot=False,
     output_file=os.path.join(OUT_DIR, "promtest_callout_packing_compact.png"),
-    title="Main-axis callouts: directional packing (compact)",
+    title="Classic style, compact labels (for comparison)",
     dpi=150,
     figsize=(13, 6.5),
+    style="classic",
     label_layout="compact",
 )
 print("Saved promtest_callout_packing_compact.png")
