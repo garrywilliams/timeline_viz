@@ -1,0 +1,64 @@
+{
+ "name": "anchors_only",
+ "description": "No events, only anchors (a test with series but no checks): panels, no lanes",
+ "measure": {
+  "kind": "fixed",
+  "char_width_pt": 5.4
+ },
+ "events": {
+  "version": 1,
+  "title": null,
+  "events": []
+ },
+ "options": {
+  "align": "absolute",
+  "threshold_ms": 600000,
+  "width_pt": 720,
+  "gutter_pt": 0,
+  "varying_height": false,
+  "anchors_ms": [
+   0,
+   60000,
+   1800000,
+   1860000
+  ]
+ },
+ "expected": {
+  "version": 1,
+  "title": null,
+  "align": "absolute",
+  "units": {
+   "x": "ms",
+   "size": "pt"
+  },
+  "width_pt": 720.0,
+  "gutter_pt": 0.0,
+  "height_pt": 0.0,
+  "threshold_ms": 600000.0,
+  "lanes": [],
+  "panels": [
+   {
+    "x_lo": -3600.0,
+    "x_hi": 63600.0,
+    "left_pt": 21.6,
+    "width_pt": 313.2,
+    "events": []
+   },
+   {
+    "x_lo": 1796400.0,
+    "x_hi": 1863600.0,
+    "left_pt": 385.2,
+    "width_pt": 313.2,
+    "events": []
+   }
+  ],
+  "breaks": [
+   {
+    "after_panel": 0,
+    "gap_ms": 1740000.0
+   }
+  ],
+  "events": [],
+  "labels": []
+ }
+}

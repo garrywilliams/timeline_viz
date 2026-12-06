@@ -17,12 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **`promtest-action`**, a GitHub Action that draws the promtool tests a pull request changes and posts them in one sticky comment, with the previous version folded underneath. Images go to an orphan `timelineviz-diagrams` branch, and pull requests from forks get them as an artifact. This repository runs it on changes to the example tests.
 - `python -m timelineviz.promtest_report`: the report behind the action, for any two git revisions (`--base`, `--head`, `--paths`, `--format`, `--url-template`).
 - **Pass or fail from promtool:** `--promtool PATH` (CLI), `promtool_result=` (`plot_promtest`, timeline style) and `--promtool` (`promtest_report`) run `promtool test rules --junit` and mark each check ✓ passed or ✗ failed, with what promtool got for a failure and the totals in the title. Groups promtool can't test show its error. `timelineviz.promtest_promtool` parses the JUnit output (`run_promtool`, `parse_junit`). The action's new `promtool-version` input (off by default) downloads promtool, checks its sha256 and adds a verdict per file to the comment.
+- **Zoomable promtest HTML:** `--promtest --format html` (or `timelineviz.promtest_html.promtest_html()`) writes one self-contained page with every test group as a chart you can zoom: drag to lay a span out again at full width, double-click to reset. Hovering a check shows its details. `promtest_timeline.promtest_model()` is the JSON model behind it.
+- `layout_to_json()` and `computeLayout()` accept a timeline with no events when anchors are given (a test with series but no checks). New conformance case `anchors_only`.
 - `timelineviz.promtest_timeline.promtest_checks()` / `promtest_anchors()`: the check events and anchors behind the promtest diagram, for other renderers.
 
 ### npm package
 
 - **Zoom in `<Timeline>`** (for 0.2.0): `zoomable` lets you drag across the chart to zoom into a span, then double-click or press "Reset zoom" to zoom out. The zoomed span is laid out again at full width. `range` / `onRangeChange` / `defaultRange` let your app control the zoom. Exports `TimeRange`, `panelAt()` and `rangeFromDrag()`.
-- `computeLayout()` takes `anchorsMs` (see Added above).
+- `computeLayout()` takes `anchorsMs` (see Added above), and accepts no events when anchors are given.
+- **`<PromtestTimeline>`**: promtool test groups as series strips over check lanes, zoomable, with promtool's verdicts. It draws the model Python's `promtest_model()` writes. The core entry point gains `layoutPromtest()`, `stripRange()`, `stepPath()`, `valueChanges()` and `formatValue()`, plus the `PromtestModel` types. `dist/promtest-standalone.js` bundles the component with React for plain pages.
 - `computeLayout()` takes `xRange: [lo, hi]` to lay out only the events in that span, with the outer panel edges pinned to it. Every event keeps its index. This is a JavaScript-only option, and layouts without it are unchanged (all conformance cases pass).
 
 ## [1.1.1] - 2026-12-05

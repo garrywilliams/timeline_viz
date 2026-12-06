@@ -244,7 +244,7 @@ export function computeLayout(input: EventsDocument | TimelineEvent[], options: 
   const align = options.align ?? "absolute";
   if (align !== "absolute" && align !== "start") throw new Error(`align must be "absolute" or "start"`);
   const { title, events } = parseEvents(input);
-  if (!events.length) throw new Error("timeline has no events");
+  if (!events.length && !options.anchorsMs?.length) throw new Error("timeline has no events (or anchors)");
   const measure = options.measure ?? fixedMeasure();
   const widthPt = options.widthPt ?? 1080;
   const gutterPt = options.gutterPt ?? 0;

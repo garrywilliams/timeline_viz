@@ -185,6 +185,79 @@ def promtest_checks(group: PromTestGroup, result=None) -> list[PromCheck]:
     return checks
 
 
+def promtest_model(
+    group: PromTestGroup,
+    *,
+    index: int = 0,
+    promtool_result=None,
+    break_gap_minutes: float | None = None,
+    title: str | None = None,
+) -> dict:
+    """One test group as JSON for the JavaScript ``<PromtestTimeline>``.
+
+    Times are milliseconds from the start of the test. The renderer lays the
+    checks out with ``computeLayout`` (times from the Unix epoch), so its
+    breaks and zoom follow the same rules as the matplotlib diagram.
+    ``promtool_result`` (a ``FileResult``) adds promtool's verdicts.
+    """
+    result, error = _group_result(promtool_result, group, index)
+    checks = promtest_checks(group, result)
+    step_ms = group.interval.total_seconds() * 1000.0 or 60_000.0
+    threshold_ms = (
+        AUTO_BREAK_STEPS * step_ms
+        if break_gap_minutes is None
+        else (None if math.isinf(break_gap_minutes) else break_gap_minutes * 60_000.0)
+    )
+    to_ms = lambda days: round(days * DAY_S * 1000.0, 3)  # noqa: E731
+    series = []
+    for k, s in enumerate(group.series):
+        step = s.interval.total_seconds() * 1000.0
+        series.append(
+            {
+                "name": s.display_name,
+                "values_text": s.raw_values,
+                "color": SERIES_PALETTE[k % len(SERIES_PALETTE)],
+                "points": [_point_json(i * step, v) for i, v in enumerate(s.values)],
+            }
+        )
+    verdict = _verdict(checks, error)
+    return {
+        "version": 1,
+        "kind": "promtest",
+        "title": title or group.name or "promtool test",
+        "subtitle": _subtitle(group, checks),
+        "verdict": {"text": verdict[0], "status": verdict[1]} if verdict else None,
+        "interval_ms": step_ms,
+        "threshold_ms": threshold_ms,
+        "lanes": _lane_order(checks),
+        "series": series,
+        "checks": [
+            {
+                "t_ms": to_ms(c.x),
+                "lane": c.lane,
+                "label": c.label,
+                "kind": c.kind,
+                "status": c.status,
+                "got": c.got,
+                "expected": [{"series": sk, "value": v} for sk, v in c.expected],
+            }
+            for c in checks
+        ],
+        "anchors_ms": [to_ms(a) for a in promtest_anchors(group, checks)],
+    }
+
+
+def _point_json(t_ms: float, v) -> dict:
+    """A sample: ``v`` is a finite number or null (missing, stale, NaN, ±Inf)."""
+    if v == "stale":
+        return {"t_ms": t_ms, "v": None, "stale": True}
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        if math.isfinite(v):
+            return {"t_ms": t_ms, "v": v}
+        return {"t_ms": t_ms, "v": None, "note": "NaN" if math.isnan(v) else f"{v:+}"}
+    return {"t_ms": t_ms, "v": None}
+
+
 def _apply_verdict(check: PromCheck, result, kind: str, key: str, eval_time: timedelta) -> None:
     if result is None or not result.ran or result.errors:
         return
@@ -292,12 +365,7 @@ def plot_promtest_timeline(
         raise ValueError("break_gap_minutes must be positive when set")
     results = []
     for gi, group in enumerate(groups):
-        result, error = None, None
-        if promtool_result is not None:
-            error = promtool_result.error
-            result = promtool_result.for_group(group.name, gi)
-            if result is None and error is None:
-                error = "promtool did not report this group"
+        result, error = _group_result(promtool_result, group, gi)
         fig, axes = _draw_group(group, figsize, title, break_gap_minutes, result, error)
         if output_file:
             fig.savefig(
@@ -313,8 +381,6 @@ def plot_promtest_timeline(
 
 def _draw_group(group: PromTestGroup, figsize, title, break_gap_minutes, result=None, error=None):
     checks = promtest_checks(group, result)
-    if result is not None and result.errors:
-        error = "; ".join(result.errors)
     order = _lane_order(checks)
     step_days = _days(group.interval) or 1 / 1440
     threshold = (
@@ -417,8 +483,7 @@ def _draw_group(group: PromTestGroup, figsize, title, break_gap_minutes, result=
     return fig, axes
 
 
-def _draw_title(fig, group, title, fig_w, fig_h, checks, error=None):
-    head = title or group.name or "promtool test"
+def _subtitle(group: PromTestGroup, checks: list[PromCheck]) -> str:
     n_expr = sum(c.kind == "expr" for c in checks)
     n_alert = len(checks) - n_expr
     bits = [f"interval {_offset(_days(group.interval))}"]
@@ -427,20 +492,44 @@ def _draw_title(fig, group, title, fig_w, fig_h, checks, error=None):
         bits.append(f"{n_expr} expression check{'s' * (n_expr != 1)}")
     if n_alert:
         bits.append(f"{n_alert} alert check{'s' * (n_alert != 1)}")
-    x = MARGIN_X_IN / fig_w
-    fig.text(x, 1 - 0.1 / fig_h, head, ha="left", va="top", fontsize=15, fontweight="bold")
-    sub = fig.text(
-        x, 1 - 0.38 / fig_h, " · ".join(bits), ha="left", va="top", fontsize=9, color=MUTED
-    )
-    verdict = None
+    return " · ".join(bits)
+
+
+def _verdict(checks: list[PromCheck], error: str | None) -> tuple[str, str] | None:
+    """``(text, "pass" | "fail")`` for promtool's verdict on a group, if it ran."""
     if error:
-        verdict = (f"promtool: {_shorten(error, 140)}", FAIL_COLOR)
-    elif any(c.status for c in checks):
+        return f"promtool: {_shorten(error, 140)}", "fail"
+    if any(c.status for c in checks):
         n_fail = sum(c.status == "fail" for c in checks)
         n_pass = sum(c.status == "pass" for c in checks)
         text = f"promtool: {n_pass} passed" + (f", {n_fail} failed" if n_fail else "")
-        verdict = (text, FAIL_COLOR if n_fail else PASS_COLOR)
+        return text, "fail" if n_fail else "pass"
+    return None
+
+
+def _group_result(promtool_result, group: PromTestGroup, index: int):
+    """``(GroupResult | None, error | None)`` for one group of a promtool run."""
+    if promtool_result is None:
+        return None, None
+    result = promtool_result.for_group(group.name, index)
+    error = promtool_result.error
+    if result is None and error is None:
+        error = "promtool did not report this group"
+    if result is not None and result.errors:
+        error = "; ".join(result.errors)
+    return result, error
+
+
+def _draw_title(fig, group, title, fig_w, fig_h, checks, error=None):
+    head = title or group.name or "promtool test"
+    x = MARGIN_X_IN / fig_w
+    fig.text(x, 1 - 0.1 / fig_h, head, ha="left", va="top", fontsize=15, fontweight="bold")
+    sub = fig.text(
+        x, 1 - 0.38 / fig_h, _subtitle(group, checks), ha="left", va="top", fontsize=9, color=MUTED
+    )
+    verdict = _verdict(checks, error)
     if verdict:
+        verdict = (verdict[0], PASS_COLOR if verdict[1] == "pass" else FAIL_COLOR)
         renderer = fig.canvas.get_renderer()
         width_in = sub.get_window_extent(renderer=renderer).width / fig.dpi
         fig.text(

@@ -26,3 +26,5 @@ export type { Measure } from "./measure";
 export { formatDuration, formatGap, formatTime, GAP_WHOLE_DAYS_MS, panelTicks } from "./format";
 export type { Tick } from "./format";
 export { LANE_PALETTE, LEVEL_COLORS, OVERFLOW_LANE_COLOR, laneColors } from "./colors";
+export { formatValue, layoutPromtest, stepPath, stripRange, valueChanges } from "./promtest";
+export type { PromtestCheck, PromtestCheckKind, PromtestLayoutOptions, PromtestModel, PromtestPoint, PromtestSeries } from "./promtest";

@@ -199,6 +199,14 @@ def case_inputs() -> list[dict]:
             "events": _events(checks),
             "options": opts(width_pt=720, gutter_pt=50, threshold_ms=600_000, anchors_ms=anchors),
         },
+        {
+            "name": "anchors_only",
+            "description": "No events, only anchors (a test with series but no checks): panels, no lanes",
+            "events": {"version": 1, "title": None, "events": []},
+            "options": opts(
+                width_pt=720, threshold_ms=600_000, anchors_ms=[0, 60_000, 1_800_000, 1_860_000]
+            ),
+        },
     ]
 
 
