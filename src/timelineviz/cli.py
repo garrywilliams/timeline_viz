@@ -141,9 +141,10 @@ Example usage:
     parser.add_argument(
         "--format",
         dest="output_format",
-        choices=("png", "svg", "pdf", *TEXT_FORMATS),
+        choices=("png", "svg", "pdf", "html", *TEXT_FORMATS),
         default="png",
-        help="Output format (default: png). Text formats are printed to stdout when "
+        help="Output format (default: png). 'html' (with --promtest): one self-contained page "
+        "with zoomable charts. Text formats and html are printed to stdout when "
         "--output-dir is not given, and need --event-log or --swimlanes: 'mmd' Mermaid "
         "source, 'facts' exact facts as Markdown, 'facts-json' the same as JSON, 'layout-json' "
         "the computed layout (panels, lanes, label boxes) for any renderer",
@@ -353,6 +354,11 @@ Example usage:
         args.lane_column = args.log_filter_column
     if args.input_format == "json" and (args.event_log or args.promtest):
         parser.error("--input-format json cannot be combined with --event-log or --promtest")
+    if args.output_format == "html":
+        if not args.promtest:
+            parser.error("--format html requires --promtest")
+        if args.promtest_style != "timeline":
+            parser.error("--format html needs --promtest-style timeline")
     if args.output_format in TEXT_FORMATS and not (
         args.event_log or args.swimlanes or args.input_format == "json"
     ):
@@ -901,6 +907,23 @@ def _run_promtest(args):
         promtool_result = run_promtool(args.promtool, args.csv_file)
         if promtool_result.error:
             print(f"Warning: {promtool_result.error}", file=sys.stderr)
+
+    if getattr(args, "output_format", "png") == "html":
+        from timelineviz.promtest_html import promtest_html
+
+        page = promtest_html(
+            groups,
+            promtool_result=promtool_result,
+            break_gap_minutes=args.promtest_break_gap_minutes,
+        )
+        if args.output_dir:
+            path = os.path.join(args.output_dir, "promtest.html")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(page)
+            print(f"Wrote {len(groups)} test group(s) to {path}")
+        else:
+            sys.stdout.write(page)
+        return 0
 
     try:
         results = plot_promtest(

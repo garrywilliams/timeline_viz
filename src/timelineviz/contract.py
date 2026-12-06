@@ -171,8 +171,8 @@ def layout_to_json(
     """
     if align not in ALIGN_MODES:
         raise ValueError(f"align must be one of {ALIGN_MODES}, not {align!r}")
-    if not timeline.events:
-        raise ValueError("timeline has no events")
+    if not timeline.events and not anchors_ms:
+        raise ValueError("timeline has no events (or anchors)")
     if measure is None:
         from timelineviz.render_mpl import measure_text_pt
 

@@ -58,6 +58,17 @@ timelineviz examples/promtool/rules_test.yml --promtest --promtool promtool --no
 
 If promtool can't test a group (a rule file that doesn't parse, say), the title shows its error and the checks stay unmarked. In Python, pass `promtool_result=run_promtool(path_to_promtool, test_file)` (from `timelineviz.promtest_promtool`) to `plot_promtest`. The action does this when you set `promtool-version`.
 
+### Zoomable HTML (`--format html`)
+
+`--format html` writes one self-contained page, with no network access needed. It holds every test group as a chart you can zoom: drag across a span and it's laid out again at full width, with breaks recomputed. Double-click or press **Reset zoom** to zoom back out. Hovering a check shows its details, including what promtool got.
+
+```bash
+timelineviz rules_test.yml --promtest --format html -o diagrams       # diagrams/promtest.html
+timelineviz rules_test.yml --promtest --promtool promtool --format html > tests.html
+```
+
+In Python: `timelineviz.promtest_html.write_promtest_html(groups, "tests.html", promtool_result=...)`. The page runs the npm package's `<PromtestTimeline>` with React bundled in (about 160 KB). React apps can use the component directly; see the [npm README](js/README.md#promtest-diagrams).
+
 ### Breaks
 
 By default, gaps longer than **ten evaluation intervals** with no value change and no check fold into a break. `--promtest-break-gap MINUTES` (`break_gap_minutes=`) sets the threshold, and `inf` keeps one continuous axis:

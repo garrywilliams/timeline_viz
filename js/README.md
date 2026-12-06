@@ -78,6 +78,27 @@ Theme it with CSS variables on any ancestor: `--tlv-ink`, `--tlv-muted`, `--tlv-
 
 Every event is focusable and has an accessible name. Labels placed by the last-resort rule (no clean slot was free) have a dashed outline.
 
+### Promtest diagrams
+
+`<PromtestTimeline>` draws a promtool unit-test group: each input series as a step strip, expression and alert checks in collision-free lanes, quiet stretches folded into breaks, and promtool's ✓/✗ verdicts when it ran. It is zoomable by default. The model comes from Python, which parses the promtool notation:
+
+```python
+from timelineviz.promtest import parse_promtest_file
+from timelineviz.promtest_timeline import promtest_model
+
+models = [promtest_model(g, index=k) for k, g in enumerate(parse_promtest_file("rules_test.yml"))]
+```
+
+```tsx
+import { PromtestTimeline } from "@garrywilliams/timelineviz/react";
+
+<PromtestTimeline model={models[0]} />
+```
+
+Props: `width`, `fontSize`, `fontFamily`, `zoomable` (default `true`), `range` / `defaultRange` / `onRangeChange` (ms since the test started), `showTitle`, `measure`. The same CSS variables apply, plus `--tlv-strip` and `--tlv-rule-strong`. `layoutPromtest()`, `stripRange()` and `stepPath()` in the core entry point hold the geometry for other renderers.
+
+`dist/promtest-standalone.js` bundles the component with React for plain pages. `timelineviz --promtest --format html` uses it to write a self-contained page.
+
 ## Without React
 
 `computeLayout()` returns plain geometry (panels, lanes, breaks and label boxes, in points and milliseconds), so you can draw it with anything: D3, canvas, Vue, Svelte or server-side SVG.
@@ -131,5 +152,7 @@ Times without an offset are treated as UTC. Send `Instant`s, or `OffsetDateTime`
 npm ci
 npm run check    # typecheck, tests (including every conformance case), build
 ```
+
+`npm run build:python` also copies the standalone promtest viewer to `src/timelineviz/static/promtest.js` in the Python package. CI fails if that copy is out of date.
 
 `src/layout.ts` is a line-for-line port of `src/timelineviz/layout.py` and must stay in step with it. After an intended layout change in Python, run `make conformance` at the repository root. This package's tests then show whether the port still matches.

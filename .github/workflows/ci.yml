@@ -151,5 +151,13 @@ jobs:
       - name: Typecheck, test (incl. conformance cases) and build
         run: npm run check
 
+      - name: Check the Python package's promtest viewer is up to date
+        run: |
+          npm run build:python
+          git diff --exit-code -- ../src/timelineviz/static/promtest.js || {
+            echo "::error::src/timelineviz/static/promtest.js is out of date: run 'npm run build:python' in js/ and commit it."
+            exit 1
+          }
+
       - name: Check the package contents
         run: npm pack --dry-run
